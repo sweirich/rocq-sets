@@ -6,13 +6,7 @@ Require Import Omega.
 Require Import EnsNotation.
 
 
-(* Hilbert's epsilon, used (just as in Mathlib's natZAdd, which uses
-   Classical.choose) to recover a Coq nat from a ZF-encoded natural.
-   PropExtensionality + FunctionalExtensionality are the companion
-   axioms that make [epsilon] respect predicate equivalence, which we
-   need to prove [natOfEns] sound under [≃]. *)
-From Stdlib Require Import Logic.Epsilon Arith.PeanoNat.
-From Stdlib Require Import PropExtensionality FunctionalExtensionality.
+From Stdlib Require Import Arith.PeanoNat.
 
 
 From Stdlib Require Import Setoid Morphisms.
@@ -29,19 +23,17 @@ Lemma Nat_inj :
   forall k1 k2 : nat, EQ (Nat k1) (Nat k2) -> k1 = k2.
 Proof. intros k1 k2 H. exact H. Qed.
 
-(* Decoder. For E = Nat k it returns k; for any other E the result is
-   unspecified (by Hilbert choice), but we never rely on its value
-   there. *)
+(* Decoder. Numerals are atoms ([Nat k = atom k]), so this is a plain
+   match: for E = Nat k it returns k, and 0 for any non-atom (a value we
+   never rely on). *)
 Definition natOfEns (E : Ens) : nat :=
-  epsilon (inhabits 0%nat) (fun k => EQ E (Nat k)).
+  match E with
+  | atom k => k
+  | _ => 0%nat
+  end.
 
 Lemma natOfEns_Nat : forall k : nat, natOfEns (Nat k) = k.
-Proof.
-  intro k.
-  symmetry. apply Nat_inj.
-  apply (epsilon_spec (inhabits 0%nat) (fun k' => EQ (Nat k) (Nat k'))).
-  exists k. apply EQ_refl.
-Qed.
+Proof. reflexivity. Qed.
 
 Definition natZAdd (a b : Ens) : Ens := Nat (natOfEns a + natOfEns b).
 
@@ -54,20 +46,12 @@ Proof.
   apply EQ_refl.
 Qed.
 
-(* The predicate [fun k => EQ a (Nat k)] depends on [a] only through [≃].
-   Combining propositional extensionality (to turn [<->] into [=]) and
-   functional extensionality (to turn pointwise [=] into function [=]),
-   EQ-equivalent inputs yield syntactically equal predicates, so the
-   epsilon witnesses coincide. *)
-
+(* [EQ] relates an atom only to the same atom, so [natOfEns] respects [≃]. *)
 Lemma natOfEns_sound :
   forall a a' : Ens, a ≃ a' -> natOfEns a = natOfEns a'.
 Proof.
-  intros a a' Haa'. unfold natOfEns. f_equal.
-  apply functional_extensionality; intro k.
-  apply propositional_extensionality; split; intro H.
-  - apply EQ_tran with a; [apply EQ_sym; exact Haa' | exact H].
-  - apply EQ_tran with a'; [exact Haa' | exact H].
+  intros [n | a1 a2 | I f] [n' | b1 b2 | I' f'] H; simpl in H |- *;
+    solve [ exact H | contradiction | reflexivity ].
 Qed.
 
 Lemma natZAdd_sound :

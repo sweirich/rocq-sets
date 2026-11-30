@@ -29,7 +29,6 @@ Require Import EnsNotation.
 Require EnsLib.
 Require EnsNat.
 
-From Stdlib Require Import Logic.Epsilon.
 
 (* Re-enable just the typeclass instances from [EnsLib] (Proper /
    Equivalence) without bringing its bare lemma names into scope —
@@ -64,7 +63,6 @@ From Stdlib Require Import Logic.Epsilon.
    downstream [ZFNotation.v] rebinds the same symbols in [zf_scope]. *)
 
 From Stdlib Require Import Setoid Morphisms.
-From Stdlib Require Import Logic.Epsilon.
 
 (** * Quotient-based set theory.
 
@@ -77,8 +75,8 @@ From Stdlib Require Import Logic.Epsilon.
 
     Operations that take a function argument ([iUnion], [Pi])
     are lifted via [repr], which chooses a representative of a
-    [ZFSet] using Hilbert's epsilon (the development already relies
-    on this through [natOfEns]). *)
+    [ZFSet] using [constructive_indefinite_description]
+    ([utils/axioms.v]). *)
 
 
 (** ** The quotient type and helpers *)
@@ -125,15 +123,13 @@ Qed.
     [repr X] picks some [Ens] with [mk (repr X) = X]; used to lift
     [ZFSet -> ZFSet] arguments back down to [Ens -> Ens]. *)
 
-Definition repr (X : ZFSet) : Ens :=
-  epsilon (inhabits ∅) (fun e => to_quot e = X).
+Lemma repr_ex : forall X : ZFSet, exists e : Ens, to_quot e = X.
+Proof. intros X. pattern X; apply quot_ind. intros x. exists x. reflexivity. Qed.
+
+Definition repr (X : ZFSet) : Ens := choose (repr_ex X).
 
 Lemma repr_eq : forall X : ZFSet, to_quot (repr X) = X.
-Proof.
-  intros X. unfold repr.
-  apply (epsilon_spec (inhabits ∅) (fun e => to_quot e = X)).
-  pattern X; apply quot_ind. intros x. exists x. reflexivity.
-Qed.
+Proof. intros X. exact (choose_spec (repr_ex X)). Qed.
 
 Lemma mk_repr : forall X : ZFSet, mk (repr X) = X.
 Proof. exact repr_eq. Qed.
@@ -482,6 +478,17 @@ Definition natZ (n : nat) : ZFSet := mk (EnsDefs.natZ n).
 Definition natZAdd : ZFSet -> ZFSet -> ZFSet := quot_map2 EnsNat.natZAdd.
 Definition natZSucc : ZFSet -> ZFSet         := quot_map EnsNat.natZSucc.
 Definition natZPred : ZFSet -> ZFSet         := quot_map EnsNat.natZPred.
+
+(** [natZto] decodes a [ZFSet] back to a Rocq [nat], lifting
+    [EnsNat.natOfEns] through the quotient (no choice needed).  It is total
+    and agrees with the intended value on the numerals ([natZto_natZ]). *)
+#[local] Instance natOfEns_Proper : Proper (EQ ==> eq) EnsNat.natOfEns.
+Proof. intros a a' H. exact (EnsNat.natOfEns_sound a a' H). Qed.
+
+Definition natZto : ZFSet -> nat := quot_rec EnsNat.natOfEns.
+
+Lemma natZto_natZ : forall k, natZto (natZ k) = k.
+Proof. intro k. unfold natZto, natZ, mk. rewrite quot_rec_eq. reflexivity. Qed.
 
 
 (** ** Computation rules for the lifted operations. *)
@@ -1112,18 +1119,12 @@ Qed.
 
 Lemma In_omega : forall X, In X Omega -> { n | (natZ n) = X }.
 Proof.
-  intros X HX.
-  set (eX := repr X).
-  assert (HmkeX : mk eX = X) by apply mk_repr.
-  assert (HIN : eX ∈ ω).
-  { rewrite <- HmkeX in HX.
-    change Omega with (mk ω) in HX.
-    rewrite In_mk in HX. exact HX. }
-  exists (epsilon (inhabits 0%nat) (fun k => Nat k ≃ eX)).
-  unfold natZ. rewrite <- HmkeX. apply mk_eq.
-  apply (epsilon_spec (inhabits 0%nat) (fun k => Nat k ≃ eX)).
-  destruct (IN_Omega_EXType eX HIN) as [k Hk].
-  exists k. exact Hk.
+  intros X HX. exists (natZto X).
+  revert HX. pattern X; apply quot_ind. intros e. fold (mk e).
+  intro HX. change Omega with (mk ω) in HX. rewrite In_mk in HX.
+  destruct (IN_Omega_EXType e HX) as [k Hk].
+  change (to_quot e) with (mk e). rewrite <- (mk_eq _ _ Hk).
+  change (mk (Nat k)) with (natZ k). rewrite natZto_natZ. reflexivity.
 Qed.
 
 

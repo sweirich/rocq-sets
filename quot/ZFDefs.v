@@ -20,7 +20,7 @@
    so the families of operations can be read in one place. *)
 
 Require Export ZFSetCore.
-From Stdlib Require Import Logic.Epsilon.
+Require Import utils.axioms.
 
 (* This file is deliberately notation-free: every definition is written
    directly with the core [ZFSet] operations ([Sing], [Couple], [iUnion],
@@ -142,13 +142,15 @@ Definition image (r S : ZFSet) : ZFSet :=
   Comp (rng r)
        (fun b => exists a : ZFSet, In a S /\ In (Couple a b) r).
 
-(** The unique member of a singleton, by Hilbert choice: [theOf {| b |} = b].
+(** The unique member of a singleton, by Hilbert's [epsilon]
+    (derived in [utils/axioms.v]): [theOf {| b |} = b].
     (Formerly [Union {| b |}], which is wrong for an atom or couple [b]:
     the union of a singleton is a *set*.) *)
 Definition theOf (S : ZFSet) : ZFSet := epsilon (inhabits Empty) (fun b => In b S).
 
 (** Set-theoretic function application: [applyFun f v] is the [b] with
-    [⟨v,b⟩ ∈ f], chosen by Hilbert's [epsilon].  When [f] is functional and
+    [⟨v,b⟩ ∈ f], chosen by Hilbert's [epsilon]
+    (derived in [utils/axioms.v]).  When [f] is functional and
     [v ∈ dom f] this is the unique output ([applyFun_edge]). *)
 (* notation:  epsilon (fun b => ⟨ v , b ⟩ ∈ f) *)
 Definition applyFun (f v : ZFSet) : ZFSet :=

@@ -50,7 +50,6 @@ Require Import EnsDefs.
 Require EnsLib.
 Require EnsNat.
 
-From Stdlib Require Import Logic.Epsilon.
 
 (* The umbrella, which does *not* re-export this file — no cycle. *)
 Require Import ZFSets.
@@ -339,9 +338,9 @@ Qed.
     [E ∈ Univ] means [E] is [EQ] to the [injp]-image of a genuinely small
     ([big]-level) set [sup I0 f0], so the [ulib]-indexed family [fun a =>
     G (fE a)] can be re-indexed by the small [I0].  Each of its (small)
-    elements has a [big]-level preimage, picked with Hilbert's [epsilon] — the
+    elements has a [big]-level preimage, picked with [constructive_indefinite_description] — the
     informative content [IN]/[EXType] withholds, since membership is
-    [Prop]-valued.  This is the same classical choice the quotient already uses
+    [Prop]-valued.  This is the same choice principle the quotient already uses
     for [repr].  [G] must respect [EQ]; in the application [G = liftF B] does,
     since it factors through [mk]. *)
 Lemma iUnion_Univ_Ens :
@@ -381,17 +380,12 @@ Proof.
   { intro i.
     apply (Hierarchy.IN_Univ_small (G (Hierarchy.injp@{big ulib} (f0 i)))).
     apply HB; apply Hmem. }
-  (* choose a [big]-level preimage of each image element (classical [epsilon]). *)
-  pose (h := fun i : I0 =>
-     epsilon (inhabits (sup I0 f0))
-        (fun e => EQ (G (Hierarchy.injp@{big ulib} (f0 i)))
-                     (Hierarchy.injp@{big ulib} e))).
+  (* choose a [big]-level preimage of each image element ([choose]). *)
+  pose (h := fun i : I0 => choose (Hex i)).
   assert (Hh : forall i : I0,
      EQ (G (Hierarchy.injp@{big ulib} (f0 i))) (Hierarchy.injp@{big ulib} (h i))).
   { intro i.
-    exact (epsilon_spec (inhabits (sup I0 f0))
-             (fun e => EQ (G (Hierarchy.injp@{big ulib} (f0 i)))
-                          (Hierarchy.injp@{big ulib} e)) (Hex i)). }
+    exact (choose_spec (Hex i)). }
   (* [sup I0 h : Ens@{big}] is the small witness placing the family in [Univ]. *)
   unfold Hierarchy.Univ, IN.
   exists (sup I0 h).
@@ -433,7 +427,7 @@ Qed.
     is [sup Ens' inj] (the *small* sets, injected by [inj : Ens' -> Ens]) rather
     than [Univ = sup Ens injp].  The replacement argument is identical, with the
     small witnesses now living at the [small] universe and picked with the same
-    classical [epsilon].  It is what makes [U0] closed under dependent products
+    [choose].  It is what makes [U0] closed under dependent products
     [Pi] (see [ZFSetFacts.U0_Pi]). *)
 
 (** Replacement for [U0]'s carrier, at the Aczel [Ens] level: if [E ∈ U0] and
@@ -443,7 +437,7 @@ Qed.
     [E ∈ U0] means [E] is [EQ] to the [inj]-image of a genuinely small set
     [sup I0 f0] (index [I0 : Type@{small}]), so the family [fun a => G (fE a)]
     can be re-indexed by the small [I0].  Each of its (small) elements has a
-    small preimage, picked with Hilbert's [epsilon] — the informative content
+    small preimage, picked with [constructive_indefinite_description] — the informative content
     [IN]/[EXType] withholds, since membership is [Prop]-valued.  [G] must respect
     [EQ]; in the application [G = liftF B] does, since it factors through [mk]. *)
 Lemma iUnion_U0_Ens :
@@ -480,17 +474,12 @@ Proof.
   { intro i.
     apply (Hierarchy.IN_U0_small (G (Hierarchy.inj@{ulib} (f0 i)))).
     apply HB; apply Hmem. }
-  (* choose a small preimage of each image element (classical [epsilon]). *)
-  pose (h := fun i : I0 =>
-     epsilon (inhabits (sup I0 f0))
-        (fun e => EQ (G (Hierarchy.inj@{ulib} (f0 i)))
-                     (Hierarchy.inj@{ulib} e))).
+  (* choose a small preimage of each image element ([choose]). *)
+  pose (h := fun i : I0 => choose (Hex i)).
   assert (Hh : forall i : I0,
      EQ (G (Hierarchy.inj@{ulib} (f0 i))) (Hierarchy.inj@{ulib} (h i))).
   { intro i.
-    exact (epsilon_spec (inhabits (sup I0 f0))
-             (fun e => EQ (G (Hierarchy.inj@{ulib} (f0 i)))
-                          (Hierarchy.inj@{ulib} e)) (Hex i)). }
+    exact (choose_spec (Hex i)). }
   (* [sup I0 h : Ens'] is the small witness placing the family in [U0]. *)
   unfold Hierarchy.U0.
   exists (sup I0 h).

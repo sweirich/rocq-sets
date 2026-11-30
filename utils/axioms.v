@@ -218,3 +218,63 @@ Proof.
   unfold quot_map2.
   now rewrite !quot_rec_eq.
 Qed.
+
+(** ** Choice: constructive indefinite description *)
+
+(** The only choice principle of the development: from a proof that some
+  [x : A] satisfies [P], we may extract such an [x]
+  ([Stdlib.Logic.ChoiceFacts.ConstructiveIndefiniteDescription_on]). *)
+From Stdlib Require Import ChoiceFacts.
+
+Axiom constructive_indefinite_description :
+  forall (A : Type), ConstructiveIndefiniteDescription_on A.
+
+Definition choose {A : Type} {P : A -> Prop} (h : exists x, P x) : A :=
+  proj1_sig (constructive_indefinite_description A P h).
+
+Lemma choose_spec {A : Type} {P : A -> Prop} (h : exists x, P x) : P (choose h).
+Proof. exact (proj2_sig (constructive_indefinite_description A P h)). Qed.
+
+(** *** Informative excluded middle (Diaconescu).
+
+  Choose a boolean from [U b := b = true \/ P] and one from
+  [V b := b = false \/ P].  If either choice lands on the "wrong" side, [P]
+  holds.  Otherwise [true <> false] are the two choices, so [P] fails: under
+  [P], extensionality makes [U = V] and the two choices coincide. *)
+Definition excluded_middle_informative (P : Prop) : {P} + {~ P}.
+Proof.
+  pose (U := fun b : bool => b = true \/ P).
+  pose (V := fun b : bool => b = false \/ P).
+  assert (hU : exists b, U b) by (exists true; left; reflexivity).
+  assert (hV : exists b, V b) by (exists false; left; reflexivity).
+  pose proof (choose_spec hU) as cU. pose proof (choose_spec hV) as cV.
+  destruct (choose hU) eqn:EU; [ | left; destruct cU as [e | p]; [ discriminate | exact p ] ].
+  destruct (choose hV) eqn:EV; [ left; destruct cV as [e | p]; [ discriminate | exact p ] | ].
+  right. intro p.
+  assert (EUV : U = V).
+  { apply functional_extensionality; intro b. apply prop_ext. unfold U, V; tauto. }
+  revert hV EV cV. rewrite <- EUV. intros hV EV _.
+  rewrite (proof_irrelevance _ hV hU), EU in EV. discriminate.
+Defined.
+
+(** *** Hilbert's epsilon, derived.
+
+  A total choice operator: [epsilon i P] satisfies [P] whenever anything
+  does, and is an arbitrary element of [A] otherwise.  It is defined from
+  [constructive_indefinite_description] and [excluded_middle_informative],
+  and agrees in type with [Stdlib.Logic.Epsilon.epsilon]. *)
+Definition epsilon {A : Type} (i : inhabited A) (P : A -> Prop) : A :=
+  match excluded_middle_informative (exists x, P x) with
+  | left h => choose h
+  | right _ => choose (A := A) (P := fun _ => True)
+                 (match i with inhabits a => ex_intro _ a I end)
+  end.
+
+Lemma epsilon_spec {A : Type} (i : inhabited A) (P : A -> Prop) :
+  (exists x, P x) -> P (epsilon i P).
+Proof.
+  intro h. unfold epsilon.
+  destruct (excluded_middle_informative (exists x, P x)) as [h' | n].
+  - apply choose_spec.
+  - contradiction.
+Qed.

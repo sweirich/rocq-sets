@@ -65,11 +65,14 @@ Besides the Rocq kernel, the library uses:
 - propositional extensionality and function extensionality,
 - quotient types, postulated in `utils/axioms.v` (an axiomatization due to
   Meven Lennon-Bertrand),
-- Hilbert's epsilon (`Stdlib.Logic.Epsilon`), used to pick a representative
-  of a `ZFSet` (`repr`) and in a few definitions such as `applyFun`.
-  Together with the extensionality axioms it implies excluded middle, so
-  the development is classical, though no proof uses excluded middle
-  directly.
+- constructive indefinite description
+  (`ConstructiveIndefiniteDescription_on` from `Stdlib.Logic.ChoiceFacts`),
+  postulated in `utils/axioms.v`. It picks a representative of a `ZFSet`
+  (`repr`, used to lift `iUnion` and `Pi`) and small preimages in the
+  universe lemmas. Together with the extensionality axioms it implies
+  informative excluded middle (Diaconescu), which `utils/axioms.v` derives
+  and uses to define a total Hilbert `epsilon` for `theOf` and `applyFun`.
+  So the development is classical.
 
 The `zfc/` core itself uses no axioms.
 

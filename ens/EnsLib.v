@@ -14,7 +14,9 @@ Require Import Cartesian.
 Require Import Omega.
 Require Import EnsNotation.
 
-From Stdlib Require Import Setoid Morphisms PropExtensionality.
+From Stdlib Require Import Setoid Morphisms.
+(* Only for [prop_ext]; not imported, to keep its [type_scope] out. *)
+Require zf.utils.axioms.
 
 (* Universe polymorphic, like the [zfc] core: [IN]/[EQ] carry floating
    universes now, so lemmas that take them in hypothesis position (e.g.
@@ -112,20 +114,20 @@ Qed.
 #[global] Instance IN_Proper_left {e} :
   Proper (EQ ==> eq) (fun x : Ens => IN x e).
 Proof.
-  intros E E' H. apply propositional_extensionality.
+  intros E E' H. apply axioms.prop_ext.
   split; eapply IN_sound_left; [exact H | apply EQ_sym; exact H].
 Qed.
 
 #[global] Instance IN_Proper_right {x} : Proper (EQ ==> eq) (IN x).
 Proof.
-  intros E E' H. apply propositional_extensionality.
+  intros E E' H. apply axioms.prop_ext.
   split; eapply IN_sound_right; [exact H | apply EQ_sym; exact H].
 Qed.
 
 #[global] Instance INC_Proper_left {e} :
   Proper (EQ ==> eq) (fun x : Ens => INC x e).
 Proof.
-  intros E E' H. apply propositional_extensionality.
+  intros E E' H. apply axioms.prop_ext.
   split; intro HINC.
   - apply INC_sound_left with E; assumption.
   - apply INC_sound_left with E'; [ apply EQ_sym; exact H | exact HINC ].
@@ -133,7 +135,7 @@ Qed.
 
 #[global] Instance INC_Proper_right {x} : Proper (EQ ==> eq) (INC x).
 Proof.
-  intros E E' H. apply propositional_extensionality.
+  intros E E' H. apply axioms.prop_ext.
   split; intro HINC.
   - apply INC_sound_right with E; assumption.
   - apply INC_sound_right with E'; [ apply EQ_sym; exact H | exact HINC ].

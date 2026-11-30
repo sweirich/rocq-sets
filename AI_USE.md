@@ -29,7 +29,7 @@ author. Claude wrote most of the Rocq code and comments.
 ## Checking
 
 Every proof is checked by Rocq. The library postulates quotient types and uses
-propositional extensionality, function extensionality and Hilbert's epsilon
+propositional extensionality, function extensionality and constructive indefinite description
 (see `README.md`). No lemma is admitted. Since Rocq checks the proofs, they do
 not depend on trusting the AI. What does depend on review is that the
 definitions and the statements of the theorems say what is intended.

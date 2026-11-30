@@ -17,7 +17,6 @@
 Require Import ZFSetCore.
 Require Import ZFDefs.
 Require Import ZFNotation.
-From Stdlib Require Import Logic.Epsilon.
 From Stdlib Require Import PeanoNat.
 Require Import utils.axioms.
 
@@ -954,16 +953,57 @@ Proof.
 Qed.
 
 (** Existential form: a [Pi] whose codomain is a singleton at every point
-    is a singleton (Hilbert choice picks the witness at each point). *)
+    is a singleton.  No choice is needed: the graph is [⋃_{a ∈ A} {a} × B a]. *)
 Lemma Pi_Sing_ex (A : ZFSet) (B : ZFSet -> ZFSet) :
   (forall a, a ∈ A -> exists b, B a = {| b |}) ->
   exists f, Pi A B = {| f |}.
 Proof.
   intro h.
-  pose (g := fun a => epsilon (inhabits Empty) (fun b => B a = Sing b)).
-  exists (iUnion A (fun a => Sing (Couple a (g a)))).
-  apply Pi_Sing. intros a Ha.
-  unfold g. apply epsilon_spec. apply h. exact Ha.
+  set (G := iUnion A (fun a => Prod (Sing a) (B a))).
+  (* the members of [G] are the edges [⟨a,b⟩] with [a ∈ A], [b ∈ B a] *)
+  assert (HG : forall p, In p G <->
+                 exists a b, In a A /\ In b (B a) /\ p = Couple a b).
+  { intro p. split.
+    - intro Hp. apply iUnion_IN in Hp. destruct Hp as [a [Ha Hp]].
+      apply IN_Prod_EX in Hp. destruct Hp as [a' [b [Ha' [Hb ->]]]].
+      apply IN_Sing_EQ in Ha'. subst a'. exists a, b. auto.
+    - intros [a [b [Ha [Hb ->]]]].
+      apply IN_iUnion with a; [ exact Ha | apply Couple_IN_Prod; [ apply IN_Sing | exact Hb ] ]. }
+  (* [B a] is a singleton, so any two of its members agree *)
+  assert (Huniq : forall a b b', In a A -> In b (B a) -> In b' (B a) -> b = b').
+  { intros a b b' Ha Hb Hb'. destruct (h a Ha) as [c Hc].
+    rewrite Hc in Hb, Hb'. apply IN_Sing_EQ in Hb, Hb'. congruence. }
+  exists G. apply set_ext.
+  - inc_def. intros f Hf.
+    pose proof (Pi_IsSet _ _ _ Hf) as HfS.
+    apply In_Pi_inv in Hf. destruct Hf as [Hsub [Htot Hfun]].
+    replace f with G by
+      (apply set_ext;
+       [ inc_def; intros p Hp; apply HG in Hp;
+         destruct Hp as [a [b [Ha [Hb ->]]]];
+         destruct (Htot a Ha) as [b' [Hb' Hcoup]];
+         rewrite (Huniq a b b' Ha Hb Hb'); exact Hcoup
+       | apply (Inc_intro _ _ HfS); intros p Hp;
+         pose proof (Inc_IN _ _ _ Hsub Hp) as Hp';
+         apply IN_Prod_EX in Hp'; destruct Hp' as [a [b [Ha [_ ->]]]];
+         destruct (Htot a Ha) as [b' [Hb' Hcoup]];
+         rewrite (Hfun a b b' Hp Hcoup);
+         apply HG; exists a, b'; auto ]).
+    apply IN_Sing.
+  - apply Sing_Inc_IN. unfold Pi. apply In_P_Comp.
+    + apply Inc_IN_Power; [ typeclasses eauto | inc_def ]. intros p Hp.
+      apply HG in Hp. destruct Hp as [a [b [Ha [Hb ->]]]].
+      apply Couple_IN_Prod; [ exact Ha | apply IN_iUnion with a; assumption ].
+    + split.
+      * intros a Ha. destruct (h a Ha) as [b Hb]. exists b.
+        assert (Hb' : In b (B a)) by (rewrite Hb; apply IN_Sing).
+        split; [ exact Hb' | apply HG; exists a, b; auto ].
+      * intros a b1 b2 H1 H2. apply HG in H1, H2.
+        destruct H1 as [a1 [c1 [Ha1 [Hc1 E1]]]].
+        destruct H2 as [a2 [c2 [Ha2 [Hc2 E2]]]].
+        pose proof (Couple_inj_left _ _ _ _ E1). pose proof (Couple_inj_right _ _ _ _ E1).
+        pose proof (Couple_inj_left _ _ _ _ E2). pose proof (Couple_inj_right _ _ _ _ E2).
+        subst a1 a2 b1 b2. exact (Huniq a c1 c2 Ha1 Hc1 Hc2).
 Qed.
 
 
@@ -1070,24 +1110,14 @@ Qed.
 
 (** **** Decoding numerals: [natZto] and case analysis over [ω].
 
-    [natZto] decodes a [ZFSet] back to a Rocq [nat] (via the chosen
-    representative and [EnsNat.natOfEns]); it is total and agrees with the
-    intended value on the numerals [natZ k] ([natZto_natZ]).  [setNatCase v b cf]
+    [natZto] (defined in [ZFSetCore.v]) decodes a [ZFSet] back to a Rocq
+    [nat]; it is total and agrees with the intended value on the numerals
+    [natZ k] ([natZto_natZ]).  [setNatCase v b cf]
     is *case analysis* over [ω]: the zero branch [b] when [v] decodes to [0], and
     [cf (natZ m)] when [v] decodes to [S m].  (The recursive variant is
     [lang/CC/set_model.v]'s [setNatRec]; the models in [lang/PLC/set_model.v] /
     [lang/CC/set_model.v] and the [LambdaSet] PLC embedding all read [Nat]'s
     eliminator through these.) *)
-
-Definition natZto (X : ZFSet) : nat := EnsNat.natOfEns (repr X).
-
-Lemma natZto_natZ : forall k, natZto (natZ k) = k.
-Proof.
-  intro k. unfold natZto, natZ.
-  rewrite (EnsNat.natOfEns_sound (repr (mk (EnsDefs.natZ k))) (EnsDefs.natZ k)).
-  - unfold EnsDefs.natZ. apply EnsNat.natOfEns_Nat.
-  - apply mk_inj. rewrite mk_repr. reflexivity.
-Qed.
 
 Definition setNatCase (v b : ZFSet) (cf : ZFSet -> ZFSet) : ZFSet :=
   match natZto v with O => b | S m => cf (natZ m) end.
