@@ -1,34 +1,52 @@
-(** * Universes.v — the Grothendieck tower [U0 ∈ U1] and its closure theory.
+(** * Universes.v — a universe-polymorphic family of Grothendieck universes.
 
     The universe layer of the [zf] library, split out from the general set
-    theory: the two universes [U0 ∈ U1], the derived universe-level sets
-    ([anyId], [smallId], [bigId], [is_type]), and the closure ("smallness")
-    lemmas that say each universe is closed under the set-formers — the
-    material a model needs to read a *type* as a small set.
+    theory: a set [Univ@{i}] for every Rocq universe level [i] below the
+    library's own level, the closure lemmas that say each one is closed
+    under the set-formers — the material a model needs to read a _type_ as
+    a small set — and the two named instances [U0 ∈ U1].
+
+    _Universe polymorphism._  [ZFSet] itself is one type, at the single
+    monomorphic level [ulib] (declared in [EnsDefs.v]).  The universes
+    inside it, however, form a family indexed by a Rocq universe level:
+
+    - [Univ@{i}], for any level [i < ulib], is the set of the sets that
+      can be built at level [i];
+    - every closure lemma ([Univ_transitive], [Univ_Power], [Univ_iUnion],
+      [Univ_Pi], …) is proved once, polymorphically in [i];
+    - [Univ_in_Univ@{i j}] gives the tower: [Univ@{i} ∈ Univ@{j}] whenever
+      [i < j].
+
+    The file names two instances, at the monomorphic levels [u0 < u1]:
+    [U0 := Univ@{u0}] and [U1 := Univ@{u1}], so that [U0 ∈ U1].  A third
+    universe takes three lines:
+
+<<
+    Universe u2.
+    Definition U2 : ZFSet := Univ@{u2}.
+    Lemma U1_in_U2 : U1 ∈ U2.  Proof. exact Univ_in_Univ@{u1 u2}. Qed.
+>>
+
+    and every [Univ] lemma then applies to [U2] as it stands.  Rocq
+    records the constraints these commands need ([u2 < ulib], [u1 < u2])
+    and rejects any later use that contradicts them, such as [U2 ∈ U1].
+
+    The levels are Rocq universe levels, so one cannot quantify over them
+    inside the logic: there are as many universes as one declares, but no
+    function [nat -> ZFSet] enumerating them.
+
+    For convenience the lemmas are also stated under their own names for
+    [U0] and for [U1] ([Paire_small] / [Paire_U1], [U0_Pi] / [U1_Pi], …);
+    see the last section.  These are instances, not separate proofs.
 
     This is the one part of [zf] that [ZFSets.v] does **not** re-export.
     Requiring the umbrella therefore gets the set theory without committing to
-    a universe; a file that wants [U0] / [U1] asks for them:
+    a universe; a file that wants the universes asks for them:
 
-        Require Import Universes.
-
-    Everything here is exactly what [lib/universe.v] abstracts as the module
-    types [UNIVERSE] / [UNIVERSE1] and instantiates in the witness
-    [LambdaSetBig] — so a model built over that interface (the LambdaSet
-    semantics, the PredF / PLC embeddings) never needs this file, only the
-    signature.
-
-    Layers, mirroring where the material used to live:
-
-      - the universes themselves and the *Ens-lifted* lemmas about them
-        (proved by descending through [mk] to the [Ens] representation, as in
-        [ZFSetCore.v] — this file is the one other place that does that);
-      - the derived definitions ([anyId], [smallId], [bigId], [is_type]),
-        which are [ZFDefs.v]-style but mention a universe;
-      - the pure smallness toolkit ([small_of_Inc] … [U1_Pi]), proved through
-        the abstract interface as in [ZFSetFacts.v];
-      - the diagonal / partial-identity facts about [U0] and [U1], the
-        universe-specific half of [Diagonal.v]. *)
+<<
+    Require Import zf.quot.Universes.
+>>
+*)
 
 Require zf.zfc.Sets.
 Require zf.zfc.Axioms.
@@ -51,470 +69,18 @@ Require EnsLib.
 Require EnsNat.
 
 
-(* The umbrella, which does *not* re-export this file — no cycle. *)
+(* The umbrella, which does _not_ re-export this file — no cycle. *)
 Require Import ZFSets.
 
 (* ================================================================== *)
-(** * The universes [U0] and [U1] (lifted across the quotient) *)
+(** * Preliminaries *)
 (* ================================================================== *)
 
-(** ** Inaccessible cardinals: the "U0" set, lifted from [zf.zfc.Hierarchy].
-
-    [zf.zfc.Hierarchy] takes a step towards inaccessible cardinals by carving
-    out the *small* sets [Ens'] — those built below one [Type] universe —
-    and collecting them into a single [Ens]-level set [U0 := sup Ens' inj].
-    [U0] behaves like a Grothendieck universe: it is transitive and closed
-    under power sets, so it models an (uncountable, strongly) inaccessible
-    stage of the cumulative hierarchy.
-
-    Here we lift that material across the quotient to [ZFSet].  The witness
-    type [Ens'] and its injection [inj : Ens' -> Ens] live *below* the
-    quotient, so a small set appears on [ZFSet] as [mk (inj E')]; the
-    lemmas characterise membership in [U0] in those terms. *)
-
-Definition U0 : ZFSet := mk Hierarchy.U0@{ulib}.
-
-(** [U0] is a set (the quotient of a [sup]). *)
-#[global] Instance IsSet_U0 : IsSet U0.
-Proof. unfold U0. rewrite IsSet_mk. exact I. Qed.
-
-(** Every small set is a member of [U0]. *)
-Lemma U0_is_big_Z : forall E' : Ens', In (mk (inj@{ulib} E')) U0.
-Proof.
-  intro E'. unfold U0, mk. rewrite In_mk. exact (U0_is_big E').
-Qed.
-
-(** Conversely, every member of [U0] is (the image of) a small set. *)
-Lemma IN_U0_small_Z :
-  forall X : ZFSet, In X U0 -> exists E' : Ens', X = mk (inj@{ulib} E').
-Proof.
-  intro X. pattern X; apply quot_ind. intros eX.
-  unfold U0, mk. rewrite In_mk. intro H.
-  destruct (IN_U0_small eX H) as [E' HE'].
-  exists E'. apply mk_eq. exact HE'.
-Qed.
-
-(** Members of a small set are themselves small — the key downward-closure
-    property behind transitivity. *)
-Lemma IN_small_small_Z :
-  forall (X : ZFSet) (E' : Ens'),
-  In X (mk (inj@{ulib} E')) -> exists E1 : Ens', X = mk (inj@{ulib} E1).
-Proof.
-  intros X E'. pattern X; apply quot_ind. intros eX.
-  unfold mk. rewrite In_mk. intro H.
-  destruct (IN_small_small eX E' H) as [E1 HE1].
-  exists E1. apply mk_eq. exact HE1.
-Qed.
-
-(** [U0] is transitive: a member of a member of [U0] is again in [U0]. *)
-Lemma U0_transitive :
-  forall X Y : ZFSet, In X Y -> In Y U0 -> In X U0.
-Proof.
-  intros X Y HXY HYB.
-  destruct (IN_U0_small_Z Y HYB) as [F' HF']. subst Y.
-  destruct (IN_small_small_Z X F' HXY) as [E1 HE1]. subst X.
-  apply U0_is_big_Z.
-Qed.
-
-(** [U0] is closed under power sets — the strong-inaccessibility clause. *)
-Lemma In_Power_U0 :
-  forall X : ZFSet, In X U0 -> In (Power X) U0.
-Proof.
-  intro X. pattern X; apply quot_ind. intros eX. fold (mk eX).
-  unfold U0. rewrite Power_mk. unfold mk. rewrite !In_mk.
-  apply U0_closed_for_power.
-Qed.
-
-(** *** Smallness toolkit.
-
-    [U0] is closed under the basic set-formers (it behaves like a
-    Grothendieck universe), so concrete sets — in particular the von
-    Neumann naturals — are members of the universe.  Each lemma lifts the
-    corresponding [inj]-soundness/closure theorem of [zf.zfc.Hierarchy]
-    across the quotient. *)
-
-Lemma Empty_small : In Empty U0.
-Proof.
-  unfold Empty, U0. rewrite In_mk. apply U0_contains_Vide.
-Qed.
-
-Lemma Sing_small : forall X : ZFSet, In X U0 -> In (Sing X) U0.
-Proof.
-  intro X. pattern X; apply quot_ind. intros eX. fold (mk eX).
-  unfold U0. rewrite Sing_mk. unfold mk. rewrite !In_mk.
-  apply U0_closed_Sing.
-Qed.
-
-Lemma Paire_small :
-  forall X Y : ZFSet, In X U0 -> In Y U0 -> In (Paire X Y) U0.
-Proof.
-  intros X Y. pattern X; apply quot_ind. intros eX.
-  pattern Y; apply quot_ind. intros eY. fold (mk eX). fold (mk eY).
-  unfold U0. rewrite Paire_mk. unfold mk. rewrite !In_mk.
-  apply U0_closed_Paire.
-Qed.
-
-Lemma Union_small : forall X : ZFSet, In X U0 -> In (Union X) U0.
-Proof.
-  intro X. pattern X; apply quot_ind. intros eX. fold (mk eX).
-  unfold U0. rewrite Union_mk. unfold mk. rewrite !In_mk.
-  apply U0_closed_Union.
-Qed.
-
-(** Every numeral is small: atoms are members of the universe [U0]. *)
-Lemma natZ_small : forall k : nat, In (natZ k) U0.
-Proof.
-  intro k. unfold natZ, U0. rewrite In_mk. apply U0_contains_atom.
-Qed.
-
-(** Couples of small values are small, and conversely. *)
-Lemma Couple_small : forall X Y : ZFSet, In X U0 -> In Y U0 -> In (Couple X Y) U0.
-Proof.
-  intros X Y. pattern X; apply quot_ind. intros eX.
-  pattern Y; apply quot_ind. intros eY. fold (mk eX). fold (mk eY).
-  unfold U0. rewrite Couple_mk. unfold mk. rewrite !In_mk.
-  apply U0_closed_pair.
-Qed.
-
-Lemma Couple_small_inv : forall X Y : ZFSet, In (Couple X Y) U0 -> In X U0 /\ In Y U0.
-Proof.
-  intros X Y. pattern X; apply quot_ind. intros eX.
-  pattern Y; apply quot_ind. intros eY. fold (mk eX). fold (mk eY).
-  unfold U0. rewrite Couple_mk. unfold mk. rewrite !In_mk.
-  apply IN_U0_pair_inv.
-Qed.
-
-(** The projections of a small value are small (they are [∅] off couples). *)
-Lemma pfst_small : forall X : ZFSet, In X U0 -> In (pfst X) U0.
-Proof.
-  intros X HX. destruct (ZFSet_sorts X) as [HA | [HP | HS]].
-  - rewrite pfst_not_pair; [ apply Empty_small | ].
-    intro HP. revert HA HP. pattern X; apply quot_ind. intros e.
-    rewrite IsAtom_mk, IsPair_mk. destruct e; simpl; tauto.
-  - destruct (IsPair_Couple X HP) as [a [b Hab]]. subst X.
-    rewrite pfst_Couple. destruct (Couple_small_inv _ _ HX) as [H1 _]. exact H1.
-  - rewrite pfst_not_pair; [ apply Empty_small | ].
-    intro HP. revert HS HP. pattern X; apply quot_ind. intros e.
-    rewrite IsSet_mk, IsPair_mk. destruct e; simpl; tauto.
-Qed.
-
-Lemma psnd_small : forall X : ZFSet, In X U0 -> In (psnd X) U0.
-Proof.
-  intros X HX. destruct (ZFSet_sorts X) as [HA | [HP | HS]].
-  - rewrite psnd_not_pair; [ apply Empty_small | ].
-    intro HP. revert HA HP. pattern X; apply quot_ind. intros e.
-    rewrite IsAtom_mk, IsPair_mk. destruct e; simpl; tauto.
-  - destruct (IsPair_Couple X HP) as [a [b Hab]]. subst X.
-    rewrite psnd_Couple. destruct (Couple_small_inv _ _ HX) as [_ H2]. exact H2.
-  - rewrite psnd_not_pair; [ apply Empty_small | ].
-    intro HP. revert HS HP. pattern X; apply quot_ind. intros e.
-    rewrite IsSet_mk, IsPair_mk. destruct e; simpl; tauto.
-Qed.
-
-(** [ω] itself is small: it is the image of the small type [nat], so it
-    is a member of the universe [U0] (the closure-under-[ω] clause of
-    inaccessibility). *)
-Lemma Omega_small : In Omega U0.
-Proof.
-  unfold Omega, U0. rewrite In_mk. apply U0_contains_Omega.
-Qed.
-
-(** ** The second universe [U1], with [U0 ∈ U1].
-
-    [U1] collects every [big]-level [Ens] set, gathered one level up at
-    [ulib].  [U0 : Ens@{ulib}] is one of its members: it is the [injp]
-    image of [U0 : Ens@{big}] (via [Hierarchy.injp_U0]), so the [ulib]
-    quotient sees the two-level Grothendieck tower [U0 ∈ U1]. *)
-Definition U1 : ZFSet := mk (Hierarchy.Univ@{big ulib}).
-
-#[global] Instance IsSet_U1 : IsSet U1.
-Proof. unfold U1. rewrite IsSet_mk. exact I. Qed.
-
-Lemma U0_in_U1 : In U0 U1.
-Proof.
-  unfold U1, U0. rewrite In_mk. unfold Hierarchy.Univ.
-  exists Hierarchy.U0@{big}.
-  apply EQ_sym. apply Hierarchy.injp_U0.
-Qed.
-
-(** *** [U1] smallness toolkit.
-
-    [U1] is a concrete Grothendieck universe one level up, so it enjoys the
-    same closure facts as [U0].  Each lemma lifts the corresponding
-    [Univ_closed_*]/[Univ_transitive] theorem of [zf.zfc.Hierarchy] (at the
-    instance [@{big ulib}]) across the quotient — mirroring the [U0]
-    toolkit above.  [apply] threads the polymorphic [Sets.IN] conclusions
-    straight onto the [In]-goals. *)
-
-(** [U1] is transitive: a member of a member of [U1] is again in [U1]. *)
-Lemma U1_transitive :
-  forall X Y : ZFSet, In X Y -> In Y U1 -> In X U1.
-Proof.
-  intros X Y. pattern X; apply quot_ind. intros eX.
-  pattern Y; apply quot_ind. intros eY.
-  unfold U1, mk. rewrite !In_mk.
-  apply Hierarchy.Univ_transitive.
-Qed.
-
-(** [U1] is closed under power sets. *)
-Lemma In_Power_U1 :
-  forall X : ZFSet, In X U1 -> In (Power X) U1.
-Proof.
-  intro X. pattern X; apply quot_ind. intros eX. fold (mk eX).
-  unfold U1. rewrite Power_mk. unfold mk. rewrite !In_mk.
-  apply Hierarchy.Univ_closed_Power.
-Qed.
-
-(** [U1] is closed under unions. *)
-Lemma Union_U1 : forall X : ZFSet, In X U1 -> In (Union X) U1.
-Proof.
-  intro X. pattern X; apply quot_ind. intros eX. fold (mk eX).
-  unfold U1. rewrite Union_mk. unfold mk. rewrite !In_mk.
-  apply Hierarchy.Univ_closed_Union.
-Qed.
-
-(** [U1] is closed under (unordered) pairing. *)
-Lemma Paire_U1 :
-  forall X Y : ZFSet, In X U1 -> In Y U1 -> In (Paire X Y) U1.
-Proof.
-  intros X Y. pattern X; apply quot_ind. intros eX.
-  pattern Y; apply quot_ind. intros eY. fold (mk eX). fold (mk eY).
-  unfold U1. rewrite Paire_mk. unfold mk. rewrite !In_mk.
-  apply Hierarchy.Univ_closed_Paire.
-Qed.
-
-Lemma U0_sub_U1_Sing : forall X : ZFSet, In X U1 -> In (Sing X) U1.
-Proof. intros X HX. rewrite Sing_eq_Paire. apply Paire_U1; exact HX. Qed.
-
-Lemma U0_sub_U1_Empty : In Empty U1.
-Proof.
-  apply U1_transitive with U0; [ apply Empty_small | apply U0_in_U1 ].
-Qed.
-
-(** [U1] is closed under couples, and conversely. *)
-Lemma Couple_U1 :
-  forall X Y : ZFSet, In X U1 -> In Y U1 -> In (Couple X Y) U1.
-Proof.
-  intros X Y. pattern X; apply quot_ind. intros eX.
-  pattern Y; apply quot_ind. intros eY. fold (mk eX). fold (mk eY).
-  unfold U1. rewrite Couple_mk. unfold mk. rewrite !In_mk.
-  apply Hierarchy.Univ_closed_pair.
-Qed.
-
-Lemma Couple_U1_inv : forall X Y : ZFSet, In (Couple X Y) U1 -> In X U1 /\ In Y U1.
-Proof.
-  intros X Y. pattern X; apply quot_ind. intros eX.
-  pattern Y; apply quot_ind. intros eY. fold (mk eX). fold (mk eY).
-  unfold U1. rewrite Couple_mk. unfold mk. rewrite !In_mk.
-  apply Hierarchy.IN_Univ_pair_inv.
-Qed.
-
-Lemma psnd_U1 : forall X : ZFSet, In X U1 -> In (psnd X) U1.
-Proof.
-  intros X HX. destruct (ZFSet_sorts X) as [HA | [HP | HS]].
-  - rewrite psnd_not_pair; [ apply U0_sub_U1_Empty | ].
-    intro HP. revert HA HP. pattern X; apply quot_ind. intros e.
-    rewrite IsAtom_mk, IsPair_mk. destruct e; simpl; tauto.
-  - destruct (IsPair_Couple X HP) as [a [b Hab]]. subst X.
-    rewrite psnd_Couple. destruct (Couple_U1_inv _ _ HX) as [_ H2]. exact H2.
-  - rewrite psnd_not_pair; [ apply U0_sub_U1_Empty | ].
-    intro HP. revert HS HP. pattern X; apply quot_ind. intros e.
-    rewrite IsSet_mk, IsPair_mk. destruct e; simpl; tauto.
-Qed.
-
-(** *** [U1] is closed under indexed unions (replacement).
-
-    This is the one Grothendieck-universe closure property that is not
-    definitional in the Aczel encoding: a [ulib]-indexed union of members of
-    [Univ] need not itself be a [Univ]-member unless the index set is genuinely
-    *small*.  The Aczel-level core [iUnion_Univ_Ens] supplies the argument;
-    [iUnion_U1] lifts it across the quotient.  It is what makes [U1] closed
-    under dependent products [Pi] (see [ZFSetFacts.U1_Pi]). *)
-
-(** Replacement for [Univ] ([U1]'s carrier), at the Aczel [Ens] level: if
-    [E ∈ Univ] and [G] carries every element of [E] into [Univ], then the
-    indexed union [EnsDefs.iUnion E G] is in [Univ].
-
-    [E ∈ Univ] means [E] is [EQ] to the [injp]-image of a genuinely small
-    ([big]-level) set [sup I0 f0], so the [ulib]-indexed family [fun a =>
-    G (fE a)] can be re-indexed by the small [I0].  Each of its (small)
-    elements has a [big]-level preimage, picked with [constructive_indefinite_description] — the
-    informative content [IN]/[EXType] withholds, since membership is
-    [Prop]-valued.  This is the same choice principle the quotient already uses
-    for [repr].  [G] must respect [EQ]; in the application [G = liftF B] does,
-    since it factors through [mk]. *)
-Lemma iUnion_Univ_Ens :
-  forall (G : Ens -> Ens),
-    (forall x y : Ens, EQ x y -> EQ (G x) (G y)) ->
-    forall E : Ens,
-      IN E Hierarchy.Univ@{big ulib} ->
-      (forall a : Ens, IN a E -> IN (G a) Hierarchy.Univ@{big ulib}) ->
-      IN (EnsDefs.iUnion E G) Hierarchy.Univ@{big ulib}.
-Proof.
-  intros G HG E HE HB.
-  destruct E as [n | a b | IE fE].
-  { (* a non-set indexes the empty union *)
-    cbn [EnsDefs.iUnion]. unfold Hierarchy.Univ, IN. exists Vide.
-    apply EQ_sym. apply Hierarchy.injp_Vide. }
-  { cbn [EnsDefs.iUnion]. unfold Hierarchy.Univ, IN. exists Vide.
-    apply EQ_sym. apply Hierarchy.injp_Vide. }
-  (* [iUnion (sup IE fE) G = Union (sup IE (fun a => G (fE a)))]; [Univ] is
-     closed under [Union], so it suffices to place the family-[sup] in [Univ]. *)
-  cbn [EnsDefs.iUnion].
-  apply Hierarchy.Univ_closed_Union.
-  (* [E]'s small preimage [sup I0 f0] (index [I0] genuinely at level [big]). *)
-  destruct (Hierarchy.IN_Univ_small _ HE) as [E' HEE'].
-  destruct E' as [n0 | a0 b0 | I0 f0]; try (simpl in HEE'; contradiction).
-  change (Hierarchy.injp@{big ulib} (sup I0 f0))
-    with (sup I0 (fun k => Hierarchy.injp@{big ulib} (f0 k))) in HEE'.
-  (* each [injp (f0 i)] is a member of [E], so [G] sends it into [Univ]. *)
-  assert (Hmem : forall i : I0, IN (Hierarchy.injp@{big ulib} (f0 i)) (sup IE fE)).
-  { intro i.
-    apply IN_sound_right
-      with (E' := sup I0 (fun k => Hierarchy.injp@{big ulib} (f0 k))).
-    - apply EQ_sym; exact HEE'.
-    - exists i; apply EQ_refl. }
-  assert (Hex : forall i : I0,
-             exists e, EQ (G (Hierarchy.injp@{big ulib} (f0 i)))
-                          (Hierarchy.injp@{big ulib} e)).
-  { intro i.
-    apply (Hierarchy.IN_Univ_small (G (Hierarchy.injp@{big ulib} (f0 i)))).
-    apply HB; apply Hmem. }
-  (* choose a [big]-level preimage of each image element ([choose]). *)
-  pose (h := fun i : I0 => choose (Hex i)).
-  assert (Hh : forall i : I0,
-     EQ (G (Hierarchy.injp@{big ulib} (f0 i))) (Hierarchy.injp@{big ulib} (h i))).
-  { intro i.
-    exact (choose_spec (Hex i)). }
-  (* [sup I0 h : Ens@{big}] is the small witness placing the family in [Univ]. *)
-  unfold Hierarchy.Univ, IN.
-  exists (sup I0 h).
-  change (Hierarchy.injp@{big ulib} (sup I0 h))
-    with (sup I0 (fun i => Hierarchy.injp@{big ulib} (h i))).
-  destruct HEE' as [Hfwd Hbwd].
-  split.
-  - intro x. destruct (Hfwd x) as [i Hi]. exists i.
-    apply EQ_tran with (G (Hierarchy.injp@{big ulib} (f0 i))).
-    + apply HG; exact Hi.
-    + exact (Hh i).
-  - intro i. destruct (Hbwd i) as [x Hx]. exists x.
-    apply EQ_tran with (G (Hierarchy.injp@{big ulib} (f0 i))).
-    + apply HG; exact Hx.
-    + exact (Hh i).
-Qed.
-
-(** [U1] is closed under indexed unions, lifting [iUnion_Univ_Ens] across the
-    quotient. *)
-Lemma iUnion_U1 : forall (A : ZFSet) (B : ZFSet -> ZFSet),
-  In A U1 -> (forall a, In a A -> In (B a) U1) -> In (iUnion A B) U1.
-Proof.
-  intros A B. pattern A; apply quot_ind. intros eA. fold (mk eA).
-  intros HA HB.
-  rewrite iUnion_mk. unfold U1. rewrite In_mk.
-  apply iUnion_Univ_Ens.
-  - intros x y Hxy. exact (liftF_Proper B x y Hxy).
-  - unfold U1 in HA. rewrite In_mk in HA. exact HA.
-  - intros a Ha.
-    assert (Hmem : In (mk a) (mk eA)) by (rewrite In_mk; exact Ha).
-    specialize (HB (mk a) Hmem).
-    unfold U1 in HB. rewrite <- (mk_repr (B (mk a))) in HB. rewrite In_mk in HB.
-    exact HB.
-Qed.
-
-(** *** [U0] is closed under indexed unions (replacement).
-
-    The [U0] analogue of [iUnion_U1], one universe level down: [U0]'s carrier
-    is [sup Ens' inj] (the *small* sets, injected by [inj : Ens' -> Ens]) rather
-    than [Univ = sup Ens injp].  The replacement argument is identical, with the
-    small witnesses now living at the [small] universe and picked with the same
-    [choose].  It is what makes [U0] closed under dependent products
-    [Pi] (see [ZFSetFacts.U0_Pi]). *)
-
-(** Replacement for [U0]'s carrier, at the Aczel [Ens] level: if [E ∈ U0] and
-    [G] carries every element of [E] into [U0], then the indexed union
-    [EnsDefs.iUnion E G] is in [U0].
-
-    [E ∈ U0] means [E] is [EQ] to the [inj]-image of a genuinely small set
-    [sup I0 f0] (index [I0 : Type@{small}]), so the family [fun a => G (fE a)]
-    can be re-indexed by the small [I0].  Each of its (small) elements has a
-    small preimage, picked with [constructive_indefinite_description] — the informative content
-    [IN]/[EXType] withholds, since membership is [Prop]-valued.  [G] must respect
-    [EQ]; in the application [G = liftF B] does, since it factors through [mk]. *)
-Lemma iUnion_U0_Ens :
-  forall (G : Ens -> Ens),
-    (forall x y : Ens, EQ x y -> EQ (G x) (G y)) ->
-    forall E : Ens,
-      IN E Hierarchy.U0@{ulib} ->
-      (forall a : Ens, IN a E -> IN (G a) Hierarchy.U0@{ulib}) ->
-      IN (EnsDefs.iUnion E G) Hierarchy.U0@{ulib}.
-Proof.
-  intros G HG E HE HB.
-  destruct E as [n | a b | IE fE].
-  { cbn [EnsDefs.iUnion]. apply Hierarchy.U0_contains_Vide. }
-  { cbn [EnsDefs.iUnion]. apply Hierarchy.U0_contains_Vide. }
-  (* [iUnion (sup IE fE) G = Union (sup IE (fun a => G (fE a)))]; [U0] is
-     closed under [Union], so it suffices to place the family-[sup] in [U0]. *)
-  cbn [EnsDefs.iUnion].
-  apply Hierarchy.U0_closed_Union.
-  (* [E]'s small preimage [sup I0 f0] (index [I0] genuinely at level [small]). *)
-  destruct (Hierarchy.IN_U0_small _ HE) as [E' HEE'].
-  destruct E' as [n0 | a0 b0 | I0 f0]; try (simpl in HEE'; contradiction).
-  change (Hierarchy.inj@{ulib} (sup I0 f0))
-    with (sup I0 (fun k => Hierarchy.inj@{ulib} (f0 k))) in HEE'.
-  (* each [inj (f0 i)] is a member of [E], so [G] sends it into [U0]. *)
-  assert (Hmem : forall i : I0, IN (Hierarchy.inj@{ulib} (f0 i)) (sup IE fE)).
-  { intro i.
-    apply IN_sound_right
-      with (E' := sup I0 (fun k => Hierarchy.inj@{ulib} (f0 k))).
-    - apply EQ_sym; exact HEE'.
-    - exists i; apply EQ_refl. }
-  assert (Hex : forall i : I0,
-             exists e, EQ (G (Hierarchy.inj@{ulib} (f0 i)))
-                          (Hierarchy.inj@{ulib} e)).
-  { intro i.
-    apply (Hierarchy.IN_U0_small (G (Hierarchy.inj@{ulib} (f0 i)))).
-    apply HB; apply Hmem. }
-  (* choose a small preimage of each image element ([choose]). *)
-  pose (h := fun i : I0 => choose (Hex i)).
-  assert (Hh : forall i : I0,
-     EQ (G (Hierarchy.inj@{ulib} (f0 i))) (Hierarchy.inj@{ulib} (h i))).
-  { intro i.
-    exact (choose_spec (Hex i)). }
-  (* [sup I0 h : Ens'] is the small witness placing the family in [U0]. *)
-  unfold Hierarchy.U0.
-  exists (sup I0 h).
-  change (Hierarchy.inj@{ulib} (sup I0 h))
-    with (sup I0 (fun i => Hierarchy.inj@{ulib} (h i))).
-  destruct HEE' as [Hfwd Hbwd].
-  split.
-  - intro x. destruct (Hfwd x) as [i Hi]. exists i.
-    apply EQ_tran with (G (Hierarchy.inj@{ulib} (f0 i))).
-    + apply HG; exact Hi.
-    + exact (Hh i).
-  - intro i. destruct (Hbwd i) as [x Hx]. exists x.
-    apply EQ_tran with (G (Hierarchy.inj@{ulib} (f0 i))).
-    + apply HG; exact Hx.
-    + exact (Hh i).
-Qed.
-
-(** [U0] is closed under indexed unions, lifting [iUnion_U0_Ens] across the
-    quotient. *)
-Lemma iUnion_U0 : forall (A : ZFSet) (B : ZFSet -> ZFSet),
-  In A U0 -> (forall a, In a A -> In (B a) U0) -> In (iUnion A B) U0.
-Proof.
-  intros A B. pattern A; apply quot_ind. intros eA. fold (mk eA).
-  intros HA HB.
-  rewrite iUnion_mk. unfold U0. rewrite In_mk.
-  apply iUnion_U0_Ens.
-  - intros x y Hxy. exact (liftF_Proper B x y Hxy).
-  - unfold U0 in HA. rewrite In_mk in HA. exact HA.
-  - intros a Ha.
-    assert (Hmem : In (mk a) (mk eA)) by (rewrite In_mk; exact Ha).
-    specialize (HB (mk a) Hmem).
-    unfold U0 in HB. rewrite <- (mk_repr (B (mk a))) in HB. rewrite In_mk in HB.
-    exact HB.
-Qed.
-
+(** The two named levels.  ([Hierarchy.injp] and [Hierarchy.Univ] are the
+    polymorphic injection [Ens@{i} -> Ens@{j}] and the [Ens@{j}]-level set
+    of all [Ens@{i}] sets, from [zf.zfc.Hierarchy].) *)
+Universe u0 u1.
+Constraint u0 < u1, u1 < ulib.
 
 (** The product is the replacement of the couples over the two factors. *)
 Lemma Prod_eq_iUnion : forall A B : ZFSet,
@@ -529,246 +95,364 @@ Proof.
     apply IN_Sing_EQ in Hy. subst y. apply Couple_IN_Prod; assumption.
 Qed.
 
-(** [U0] is closed under cartesian products: a product is a small-indexed
-    union of small-indexed unions of singleton couples. *)
-Lemma Prod_small : forall A B : ZFSet,
-  A ∈ U0 -> B ∈ U0 -> Prod A B ∈ U0.
-Proof.
-  intros A B HA HB. rewrite Prod_eq_iUnion.
-  apply iUnion_U0; [ exact HA | ]. intros a Ha.
-  apply iUnion_U0; [ exact HB | ]. intros b Hb.
-  apply Sing_small. apply Couple_small.
-  - exact (U0_transitive _ _ Ha HA).
-  - exact (U0_transitive _ _ Hb HB).
-Qed.
+Set Universe Polymorphism.
 
-Lemma Prod_U1 : forall A B : ZFSet,
-  A ∈ U1 -> B ∈ U1 -> Prod A B ∈ U1.
+(** Injecting in two steps is injecting in one. *)
+Lemma injp_injp@{i j k +} : forall E : Sets.Ens@{i},
+  EQ (Hierarchy.injp@{i k} E) (Hierarchy.injp@{j k} (Hierarchy.injp@{i j} E)).
 Proof.
-  intros A B HA HB. rewrite Prod_eq_iUnion.
-  apply iUnion_U1; [ exact HA | ]. intros a Ha.
-  apply iUnion_U1; [ exact HB | ]. intros b Hb.
-  apply U0_sub_U1_Sing. apply Couple_U1.
-  - exact (U1_transitive _ _ Ha HA).
-  - exact (U1_transitive _ _ Hb HB).
+  induction E as [n | a IHa b IHb | A f IH]; simpl.
+  - reflexivity.
+  - split; assumption.
+  - split; intro a; exists a; apply IH.
 Qed.
 
 (* ================================================================== *)
-(** * Derived universe-level sets *)
+(** * The universe [Univ@{i}] *)
 (* ================================================================== *)
 
-(** The full diagonal on the universe [U0] — the identity relation on
-    every small set. *)
-(* notation:  diag U0  (no special syntax) *)
-Definition anyId : ZFSet := diag U0.
+Section Univ.
 
-(** [smallId]: the small partial identities — small subsets of the
-    diagonal on [U0].  The predicative type universe. *)
-(* notation:  ⦃ r ∈ U0 | r ⊆ diag U0 ⦄ *)
-Definition smallId : ZFSet :=
-  Comp U0 (fun r => Inc r (diag U0)).
+(** Everything in this section is polymorphic in the level [i]. *)
+Universe i.
+Constraint i < ulib.
 
-(** [bigId]: the *big* partial identities — the [smallId] construction
-    transported up one level of the tower [U0 ∈ U1].  These are the
-    subsets of the diagonal on [U1] that are themselves members of [U1];
-    the extra [r ∈ U1] bound (over [Power (diag U1)]) is what makes the
-    universe of [□]-types closed under [(□,□)] products (see
-    [paper/polymorphism.md]). *)
-(* notation:  ⦃ r ∈ U1 | r ⊆ diag U1 ⦄ *)
-Definition bigId : ZFSet :=
-  Comp U1 (fun r => Inc r (diag U1)).
+(** [Univ] collects every [i]-level set, gathered at the library's level.
+    It behaves like a Grothendieck universe: it is transitive and closed
+    under the set-formers, so it models an (uncountable, strongly)
+    inaccessible stage of the cumulative hierarchy. *)
+Definition Univ : ZFSet := mk Hierarchy.Univ@{i ulib}.
 
-(** The identity relation on the partial identities [pIdFun U0] — the
-    diagonal {⟨f,f⟩ : f ∈ pIdFun U0} — the type universe of the triple
-    semantics (see [Timbda.Timbda2]). *)
-(* notation:  diag (pIdFun U0)  (no special syntax) *)
-Definition is_type : ZFSet := diag (pIdFun U0).
+(** [Univ] is a set (the quotient of a [sup]). *)
+#[global] Instance IsSet_Univ : IsSet Univ.
+Proof. unfold Univ. rewrite IsSet_mk. exact I. Qed.
 
-(* ================================================================== *)
-(** * The smallness toolkit *)
-(* ================================================================== *)
+(** ** Membership, below the quotient
 
-(** A subset of a member of [U0] is again a member of [U0]: it lies in
-    the (small) power set of that member, and [U0] is transitive. *)
-Lemma small_of_Inc : forall X V : ZFSet, X ⊆ V -> V ∈ U0 -> X ∈ U0.
+    The witness type [Ens@{i}] and its injection live _below_ the
+    quotient, so an [i]-level set appears on [ZFSet] as [mk (injp E)]. *)
+
+Lemma Univ_intro : forall E : Sets.Ens@{i}, In (mk (Hierarchy.injp@{i ulib} E)) Univ.
+Proof.
+  intro E. unfold Univ, mk. rewrite In_mk.
+  unfold Hierarchy.Univ, IN. exists E. apply EQ_refl.
+Qed.
+
+Lemma Univ_inv :
+  forall X : ZFSet, In X Univ ->
+    exists E : Sets.Ens@{i}, X = mk (Hierarchy.injp@{i ulib} E).
+Proof.
+  intro X. pattern X; apply quot_ind. intros eX.
+  unfold Univ, mk. rewrite In_mk. intro H.
+  destruct (Hierarchy.IN_Univ_small eX H) as [E' HE'].
+  exists E'. apply mk_eq. exact HE'.
+Qed.
+
+(** ** Closure under the set-formers
+
+    Each lemma lifts the corresponding closure theorem of
+    [zf.zfc.Hierarchy] across the quotient. *)
+
+(** [Univ] is transitive: a member of a member of [Univ] is again in [Univ]. *)
+Lemma Univ_transitive :
+  forall X Y : ZFSet, In X Y -> In Y Univ -> In X Univ.
+Proof.
+  intros X Y. pattern X; apply quot_ind. intros eX.
+  pattern Y; apply quot_ind. intros eY.
+  unfold Univ, mk. rewrite !In_mk.
+  apply Hierarchy.Univ_transitive.
+Qed.
+
+(** [Univ] is closed under power sets — the strong-inaccessibility clause. *)
+Lemma Univ_Power :
+  forall X : ZFSet, In X Univ -> In (Power X) Univ.
+Proof.
+  intro X. pattern X; apply quot_ind. intros eX. fold (mk eX).
+  unfold Univ. rewrite Power_mk. unfold mk. rewrite !In_mk.
+  apply Hierarchy.Univ_closed_Power.
+Qed.
+
+Lemma Univ_Empty : In Empty Univ.
+Proof.
+  unfold Empty, Univ. rewrite In_mk.
+  unfold Hierarchy.Univ, IN. exists Vide.
+  apply EQ_sym. apply Hierarchy.injp_Vide.
+Qed.
+
+Lemma Univ_Union : forall X : ZFSet, In X Univ -> In (Union X) Univ.
+Proof.
+  intro X. pattern X; apply quot_ind. intros eX. fold (mk eX).
+  unfold Univ. rewrite Union_mk. unfold mk. rewrite !In_mk.
+  apply Hierarchy.Univ_closed_Union.
+Qed.
+
+Lemma Univ_Paire :
+  forall X Y : ZFSet, In X Univ -> In Y Univ -> In (Paire X Y) Univ.
+Proof.
+  intros X Y. pattern X; apply quot_ind. intros eX.
+  pattern Y; apply quot_ind. intros eY. fold (mk eX). fold (mk eY).
+  unfold Univ. rewrite Paire_mk. unfold mk. rewrite !In_mk.
+  apply Hierarchy.Univ_closed_Paire.
+Qed.
+
+Lemma Univ_Sing : forall X : ZFSet, In X Univ -> In (Sing X) Univ.
+Proof. intros X HX. rewrite Sing_eq_Paire. apply Univ_Paire; exact HX. Qed.
+
+Lemma Univ_BinUnion : forall A B : ZFSet,
+  A ∈ Univ -> B ∈ Univ -> A ∪ B ∈ Univ.
+Proof.
+  intros A B HA HB. rewrite BinUnion_eq_Union_Paire.
+  apply Univ_Union, Univ_Paire; assumption.
+Qed.
+
+(** Every natural number is in [Univ], and so is [ω]: it is the image of
+    the type [nat], which is below every level (the closure-under-[ω]
+    clause of inaccessibility). *)
+Lemma Univ_natZ : forall k : nat, In (natZ k) Univ.
+Proof.
+  intro k. unfold natZ, Univ. rewrite In_mk. apply Hierarchy.Univ_contains_atom.
+Qed.
+
+Lemma Univ_Omega : In Omega Univ.
+Proof.
+  unfold Omega, Univ. rewrite In_mk.
+  unfold Hierarchy.Univ, IN. exists (sup nat (fun n => atom n)).
+  simpl. split; intro n; exists n; reflexivity.
+Qed.
+
+(** Couples of members are members, and conversely. *)
+Lemma Univ_Couple :
+  forall X Y : ZFSet, In X Univ -> In Y Univ -> In (Couple X Y) Univ.
+Proof.
+  intros X Y. pattern X; apply quot_ind. intros eX.
+  pattern Y; apply quot_ind. intros eY. fold (mk eX). fold (mk eY).
+  unfold Univ. rewrite Couple_mk. unfold mk. rewrite !In_mk.
+  apply Hierarchy.Univ_closed_pair.
+Qed.
+
+Lemma Univ_Couple_inv :
+  forall X Y : ZFSet, In (Couple X Y) Univ -> In X Univ /\ In Y Univ.
+Proof.
+  intros X Y. pattern X; apply quot_ind. intros eX.
+  pattern Y; apply quot_ind. intros eY. fold (mk eX). fold (mk eY).
+  unfold Univ. rewrite Couple_mk. unfold mk. rewrite !In_mk.
+  apply Hierarchy.IN_Univ_pair_inv.
+Qed.
+
+(** The projections of a member are members (they are [∅] off couples). *)
+Lemma Univ_pfst : forall X : ZFSet, In X Univ -> In (pfst X) Univ.
+Proof.
+  intros X HX. destruct (ZFSet_sorts X) as [HA | [HP | HS]].
+  - rewrite pfst_not_pair; [ apply Univ_Empty | ].
+    intro HP. revert HA HP. pattern X; apply quot_ind. intros e.
+    rewrite IsNat_mk, IsPair_mk. destruct e; simpl; tauto.
+  - destruct (IsPair_Couple X HP) as [a [b Hab]]. subst X.
+    rewrite pfst_Couple. destruct (Univ_Couple_inv _ _ HX) as [H1 _]. exact H1.
+  - rewrite pfst_not_pair; [ apply Univ_Empty | ].
+    intro HP. revert HS HP. pattern X; apply quot_ind. intros e.
+    rewrite IsSet_mk, IsPair_mk. destruct e; simpl; tauto.
+Qed.
+
+Lemma Univ_psnd : forall X : ZFSet, In X Univ -> In (psnd X) Univ.
+Proof.
+  intros X HX. destruct (ZFSet_sorts X) as [HA | [HP | HS]].
+  - rewrite psnd_not_pair; [ apply Univ_Empty | ].
+    intro HP. revert HA HP. pattern X; apply quot_ind. intros e.
+    rewrite IsNat_mk, IsPair_mk. destruct e; simpl; tauto.
+  - destruct (IsPair_Couple X HP) as [a [b Hab]]. subst X.
+    rewrite psnd_Couple. destruct (Univ_Couple_inv _ _ HX) as [_ H2]. exact H2.
+  - rewrite psnd_not_pair; [ apply Univ_Empty | ].
+    intro HP. revert HS HP. pattern X; apply quot_ind. intros e.
+    rewrite IsSet_mk, IsPair_mk. destruct e; simpl; tauto.
+Qed.
+
+(** A subset of a member of [Univ] is again a member: it lies in the power
+    set of that member, and [Univ] is transitive. *)
+Lemma Univ_of_Inc : forall X V : ZFSet, X ⊆ V -> V ∈ Univ -> X ∈ Univ.
 Proof.
   intros X V HXV HV.
   destruct (ZFSet_sorts V) as [HVA | [HVP | HVS]].
-  - (* [V] is an atom: [X] is [V], or an empty set *)
+  - (* [V] is a number: [X] is [V], or an empty set *)
     destruct (ZFSet_sorts X) as [HXA | [HXP | HXS]].
     + rewrite (Inc_not_set_eq X V); [ exact HV | | exact HXV ].
       intro HS. revert HXA HS. pattern X; apply quot_ind. intros e.
-      rewrite IsAtom_mk, IsSet_mk. destruct e; simpl; tauto.
+      rewrite IsNat_mk, IsSet_mk. destruct e; simpl; tauto.
     + rewrite (Inc_not_set_eq X V); [ exact HV | | exact HXV ].
       intro HS. revert HXP HS. pattern X; apply quot_ind. intros e.
       rewrite IsPair_mk, IsSet_mk. destruct e; simpl; tauto.
-    + rewrite (all_empty_eq_Empty X HXS); [ apply Empty_small | ].
+    + rewrite (all_empty_eq_Empty X HXS); [ apply Univ_Empty | ].
       apply Inc_not_set_no_mem with V; [ | exact HXV ].
       intro HS. revert HVA HS. pattern V; apply quot_ind. intros e.
-      rewrite IsAtom_mk, IsSet_mk. destruct e; simpl; tauto.
+      rewrite IsNat_mk, IsSet_mk. destruct e; simpl; tauto.
   - destruct (ZFSet_sorts X) as [HXA | [HXP | HXS]].
     + rewrite (Inc_not_set_eq X V); [ exact HV | | exact HXV ].
       intro HS. revert HXA HS. pattern X; apply quot_ind. intros e.
-      rewrite IsAtom_mk, IsSet_mk. destruct e; simpl; tauto.
+      rewrite IsNat_mk, IsSet_mk. destruct e; simpl; tauto.
     + rewrite (Inc_not_set_eq X V); [ exact HV | | exact HXV ].
       intro HS. revert HXP HS. pattern X; apply quot_ind. intros e.
       rewrite IsPair_mk, IsSet_mk. destruct e; simpl; tauto.
-    + rewrite (all_empty_eq_Empty X HXS); [ apply Empty_small | ].
+    + rewrite (all_empty_eq_Empty X HXS); [ apply Univ_Empty | ].
       apply Inc_not_set_no_mem with V; [ | exact HXV ].
       intro HS. revert HVP HS. pattern V; apply quot_ind. intros e.
       rewrite IsPair_mk, IsSet_mk. destruct e; simpl; tauto.
-  - apply U0_transitive with (Power V).
+  - apply Univ_transitive with (Power V).
     + apply Inc_IN_Power; [ exact HVS | exact HXV ].
-    + apply In_Power_U0; exact HV.
+    + apply Univ_Power; exact HV.
 Qed.
 
-Lemma BinUnion_small : forall A B : ZFSet,
-  A ∈ U0 -> B ∈ U0 -> A ∪ B ∈ U0.
+(** A member of [Univ] is a subset of [Univ] (transitivity). *)
+Lemma Univ_subset : forall S : ZFSet, IsSet S -> S ∈ Univ -> S ⊆ Univ.
 Proof.
-  intros A B HA HB. rewrite BinUnion_eq_Union_Paire.
-  apply Union_small, Paire_small; assumption.
+  intros S HSs HS. apply (Inc_intro _ _ HSs). intros x Hx.
+  exact (Univ_transitive _ _ Hx HS).
 Qed.
 
+(** ** Closure under indexed unions (replacement)
 
-(* ===== the same smallness toolkit, one level up at [U1] ===== *)
+    This is the one Grothendieck-universe closure property that is not
+    definitional in the Aczel encoding: a [ulib]-indexed union of members of
+    [Univ] need not itself be a [Univ]-member unless the index set is
+    genuinely at level [i].  The Aczel-level core [iUnion_Univ_Ens] supplies
+    the argument; [Univ_iUnion] lifts it across the quotient.  It is what
+    makes [Univ] closed under dependent products ([Univ_Pi]).
 
-(** [U0 ⊆ U1] as sets: a member of [U0] is a member of [U1] (the tower
-    [U0 ∈ U1] plus transitivity of [U1]). *)
-Lemma U0_sub_U1 : forall X : ZFSet, X ∈ U0 -> X ∈ U1.
+    [E ∈ Univ] means [E] is [EQ] to the [injp]-image of an [i]-level set
+    [sup I0 f0], so the [ulib]-indexed family [fun a => G (fE a)] can be
+    re-indexed by [I0].  Each of its elements has an [i]-level preimage,
+    picked with [functional_choice] — the informative content [IN]/[EXType]
+    withholds, since membership is [Prop]-valued.  Only the existence of
+    the choice function is used, which is weaker than the indefinite
+    description behind [repr].  [G] must respect [EQ]; in the application
+    [G = liftF B] does, since it factors through [mk]. *)
+Lemma iUnion_Univ_Ens :
+  forall (G : Ens -> Ens),
+    (forall x y : Ens, EQ x y -> EQ (G x) (G y)) ->
+    forall E : Ens,
+      IN E Hierarchy.Univ@{i ulib} ->
+      (forall a : Ens, IN a E -> IN (G a) Hierarchy.Univ@{i ulib}) ->
+      IN (EnsDefs.iUnion E G) Hierarchy.Univ@{i ulib}.
 Proof.
-  intros X HX. apply U1_transitive with U0.
-  - exact HX.
-  - apply U0_in_U1.
+  intros G HG E HE HB.
+  destruct E as [n | a b | IE fE].
+  { (* a non-set indexes the empty union *)
+    cbn [EnsDefs.iUnion]. unfold Hierarchy.Univ, IN. exists Vide.
+    apply EQ_sym. apply Hierarchy.injp_Vide. }
+  { cbn [EnsDefs.iUnion]. unfold Hierarchy.Univ, IN. exists Vide.
+    apply EQ_sym. apply Hierarchy.injp_Vide. }
+  (* [iUnion (sup IE fE) G = Union (sup IE (fun a => G (fE a)))]; [Univ] is
+     closed under [Union], so it suffices to place the family-[sup] in [Univ]. *)
+  cbn [EnsDefs.iUnion].
+  apply Hierarchy.Univ_closed_Union.
+  (* [E]'s preimage [sup I0 f0] (index [I0] genuinely at level [i]). *)
+  destruct (Hierarchy.IN_Univ_small _ HE) as [E' HEE'].
+  destruct E' as [n0 | a0 b0 | I0 f0]; try (simpl in HEE'; contradiction).
+  change (Hierarchy.injp@{i ulib} (sup I0 f0))
+    with (sup I0 (fun k => Hierarchy.injp@{i ulib} (f0 k))) in HEE'.
+  (* each [injp (f0 k)] is a member of [E], so [G] sends it into [Univ]. *)
+  assert (Hmem : forall k : I0, IN (Hierarchy.injp@{i ulib} (f0 k)) (sup IE fE)).
+  { intro k.
+    apply IN_sound_right
+      with (E' := sup I0 (fun k => Hierarchy.injp@{i ulib} (f0 k))).
+    - apply EQ_sym; exact HEE'.
+    - exists k; apply EQ_refl. }
+  assert (Hex : forall k : I0,
+             exists e, EQ (G (Hierarchy.injp@{i ulib} (f0 k)))
+                          (Hierarchy.injp@{i ulib} e)).
+  { intro k.
+    apply (Hierarchy.IN_Univ_small (G (Hierarchy.injp@{i ulib} (f0 k)))).
+    apply HB; apply Hmem. }
+  (* an [i]-level preimage for each image element, all at once: only the
+     existence of the choice function is needed ([functional_choice]). *)
+  destruct (functional_choice _ Hex) as [h Hh].
+  (* [sup I0 h : Ens@{i}] is the witness placing the family in [Univ]. *)
+  unfold Hierarchy.Univ, IN.
+  exists (sup I0 h).
+  change (Hierarchy.injp@{i ulib} (sup I0 h))
+    with (sup I0 (fun k => Hierarchy.injp@{i ulib} (h k))).
+  destruct HEE' as [Hfwd Hbwd].
+  split.
+  - intro x. destruct (Hfwd x) as [k Hk]. exists k.
+    apply EQ_tran with (G (Hierarchy.injp@{i ulib} (f0 k))).
+    + apply HG; exact Hk.
+    + exact (Hh k).
+  - intro k. destruct (Hbwd k) as [x Hx]. exists x.
+    apply EQ_tran with (G (Hierarchy.injp@{i ulib} (f0 k))).
+    + apply HG; exact Hx.
+    + exact (Hh k).
 Qed.
 
-(** A member of [U1] is a subset of [U1] (transitivity). *)
-Lemma U1_subset : forall S : ZFSet, IsSet S -> S ∈ U1 -> S ⊆ U1.
+(** [Univ] is closed under indexed unions. *)
+Lemma Univ_iUnion : forall (A : ZFSet) (B : ZFSet -> ZFSet),
+  In A Univ -> (forall a, In a A -> In (B a) Univ) -> In (iUnion A B) Univ.
 Proof.
-  intros S HSs HS. apply (Inc_intro _ _ HSs). intros x Hx. exact (U1_transitive _ _ Hx HS).
+  intros A B. pattern A; apply quot_ind. intros eA. fold (mk eA).
+  intros HA HB.
+  rewrite iUnion_mk. unfold Univ. rewrite In_mk.
+  apply iUnion_Univ_Ens.
+  - intros x y Hxy. exact (liftF_Proper B x y Hxy).
+  - unfold Univ in HA. rewrite In_mk in HA. exact HA.
+  - intros a Ha.
+    assert (Hmem : In (mk a) (mk eA)) by (rewrite In_mk; exact Ha).
+    specialize (HB (mk a) Hmem).
+    unfold Univ in HB. rewrite <- (mk_repr (B (mk a))) in HB. rewrite In_mk in HB.
+    exact HB.
 Qed.
 
-(** A subset of a member of [U1] is again a member of [U1]. *)
-Lemma big_of_Inc : forall X V : ZFSet, X ⊆ V -> V ∈ U1 -> X ∈ U1.
+(** ** Products and function spaces *)
+
+(** [Univ] is closed under cartesian products: a product is an indexed
+    union of indexed unions of singleton couples. *)
+Lemma Univ_Prod : forall A B : ZFSet,
+  A ∈ Univ -> B ∈ Univ -> Prod A B ∈ Univ.
 Proof.
-  intros X V HXV HV.
-  destruct (ZFSet_sorts V) as [HVA | [HVP | HVS]].
-  - destruct (ZFSet_sorts X) as [HXA | [HXP | HXS]].
-    + rewrite (Inc_not_set_eq X V); [ exact HV | | exact HXV ].
-      intro HS. revert HXA HS. pattern X; apply quot_ind. intros e.
-      rewrite IsAtom_mk, IsSet_mk. destruct e; simpl; tauto.
-    + rewrite (Inc_not_set_eq X V); [ exact HV | | exact HXV ].
-      intro HS. revert HXP HS. pattern X; apply quot_ind. intros e.
-      rewrite IsPair_mk, IsSet_mk. destruct e; simpl; tauto.
-    + rewrite (all_empty_eq_Empty X HXS); [ apply U0_sub_U1_Empty | ].
-      apply Inc_not_set_no_mem with V; [ | exact HXV ].
-      intro HS. revert HVA HS. pattern V; apply quot_ind. intros e.
-      rewrite IsAtom_mk, IsSet_mk. destruct e; simpl; tauto.
-  - destruct (ZFSet_sorts X) as [HXA | [HXP | HXS]].
-    + rewrite (Inc_not_set_eq X V); [ exact HV | | exact HXV ].
-      intro HS. revert HXA HS. pattern X; apply quot_ind. intros e.
-      rewrite IsAtom_mk, IsSet_mk. destruct e; simpl; tauto.
-    + rewrite (Inc_not_set_eq X V); [ exact HV | | exact HXV ].
-      intro HS. revert HXP HS. pattern X; apply quot_ind. intros e.
-      rewrite IsPair_mk, IsSet_mk. destruct e; simpl; tauto.
-    + rewrite (all_empty_eq_Empty X HXS); [ apply U0_sub_U1_Empty | ].
-      apply Inc_not_set_no_mem with V; [ | exact HXV ].
-      intro HS. revert HVP HS. pattern V; apply quot_ind. intros e.
-      rewrite IsPair_mk, IsSet_mk. destruct e; simpl; tauto.
-  - apply U1_transitive with (Power V).
-    + apply Inc_IN_Power; [ exact HVS | exact HXV ].
-    + apply In_Power_U1; exact HV.
+  intros A B HA HB. rewrite Prod_eq_iUnion.
+  apply Univ_iUnion; [ exact HA | ]. intros a Ha.
+  apply Univ_iUnion; [ exact HB | ]. intros b Hb.
+  apply Univ_Sing. apply Univ_Couple.
+  - exact (Univ_transitive _ _ Ha HA).
+  - exact (Univ_transitive _ _ Hb HB).
 Qed.
 
-(** Binary union is small at [U1] whenever both arguments are. *)
-Lemma BinUnion_U1 : forall A B : ZFSet,
-  A ∈ U1 -> B ∈ U1 -> A ∪ B ∈ U1.
-Proof.
-  intros A B HA HB. rewrite BinUnion_eq_Union_Paire.
-  apply Union_U1, Paire_U1; assumption.
-Qed.
-
-(** [U0] is closed under function space.  A function space [A → B] is realised
-    set-theoretically as the product [Pi A (fun _ => B)], whose elements are
-    functional graphs: subsets of [A × B].  Hence [Pi A (fun _ => B) ⊆
-    Power (A × B)], and [U0] — being closed under products ([Prod_small]) and
-    power sets ([In_Power_U0]) — contains it. *)
-Lemma Arr_small : forall A B : ZFSet,
-  In A U0 -> In B U0 -> In (Pi A (fun _ => B)) U0.
+(** [Univ] is closed under _dependent_ products [Pi A B].  The elements of
+    [Pi A B] are functional graphs, subsets of [A × ⋃B]; hence
+    [Pi A B ⊆ Power (Prod A (iUnion A B))], and [Univ] — being closed under
+    replacement ([Univ_iUnion]), products ([Univ_Prod]) and power sets
+    ([Univ_Power]) — contains it. *)
+Lemma Univ_Pi : forall (A : ZFSet) (B : ZFSet -> ZFSet),
+  A ∈ Univ -> (forall a, a ∈ A -> B a ∈ Univ) -> Pi A B ∈ Univ.
 Proof.
   intros A B HA HB.
-  apply small_of_Inc with (V := Power (Prod A (iUnion A (fun _ => B)))).
-  - (* a [Pi] is carved by separation out of [Power (A × ⋃B)] *)
-    unfold Pi. apply Comp_Inc.
-  - apply In_Power_U0. apply Prod_small.
-    + exact HA.
-    + (* [⋃_{a∈A} B ⊆ B], so it is small *)
-      apply small_of_Inc with (V := B).
-      * apply iUnion_Inc. intros y _. apply Inc_refl.
-      * exact HB.
-Qed.
-
-(** [U0] / [U1] are closed under *dependent* products [Pi A B].  This
-    generalises [Arr_small] (the constant-family case) to a codomain [B] that
-    varies with the argument.  The same carrier bound
-    [Pi A B ⊆ Power (Prod A (iUnion A B))] applies, but smallness of the
-    codomain-union [iUnion A B] now needs *replacement* — a small-indexed union
-    of small sets is small.  ([Arr_small] sidesteps it because the constant
-    family satisfies [iUnion A (fun _ => B) ⊆ B].)
-
-    The replacement step is discharged by [iUnion_U1] / [iUnion_U0] (in
-    [ZFSetCore.v]), whose Aczel-level cores [iUnion_Univ_Ens] / [iUnion_U0_Ens]
-    realise Grothendieck-universe replacement for the two carriers ([Univ] for
-    [U1], [sup Ens' inj] for [U0]).  [U0_Pi] is used by the dependent /
-    polymorphic embeddings (PredF's [∀], PLC — [lang/PLC/set_model.v],
-    [LambdaSet/embedding/PLC.v]); the LambdaSet core only ever needs the
-    constant-family [Arr_small]. *)
-Lemma U0_Pi : forall (A : ZFSet) (B : ZFSet -> ZFSet),
-  A ∈ U0 -> (forall a, a ∈ A -> B a ∈ U0) -> Pi A B ∈ U0.
-Proof.
-  intros A B HA HB.
-  apply small_of_Inc with (V := Power (Prod A (iUnion A B))).
+  apply Univ_of_Inc with (V := Power (Prod A (iUnion A B))).
   - unfold Pi. apply Comp_Inc.
-  - apply In_Power_U0. apply Prod_small.
+  - apply Univ_Power. apply Univ_Prod.
     + exact HA.
-    + apply iUnion_U0; [ exact HA | exact HB ].
+    + apply Univ_iUnion; [ exact HA | exact HB ].
 Qed.
 
-(** [U1] is closed under *dependent* products, via the carrier bound
-    [Pi A B ⊆ Power (Prod A (iUnion A B))] and the replacement lemma
-    [iUnion_U1] for the codomain-union. *)
-Lemma U1_Pi : forall (A : ZFSet) (B : ZFSet -> ZFSet),
-  A ∈ U1 -> (forall a, a ∈ A -> B a ∈ U1) -> Pi A B ∈ U1.
-Proof.
-  intros A B HA HB.
-  apply big_of_Inc with (V := Power (Prod A (iUnion A B))).
-  - unfold Pi. apply Comp_Inc.
-  - apply In_Power_U1. apply Prod_U1.
-    + exact HA.
-    + apply iUnion_U1; [ exact HA | exact HB ].
-Qed.
+(** The non-dependent case: function spaces. *)
+Lemma Univ_Arr : forall A B : ZFSet,
+  A ∈ Univ -> B ∈ Univ -> A ⇒ B ∈ Univ.
+Proof. intros A B HA HB. apply Univ_Pi; [ exact HA | intros _ _; exact HB ]. Qed.
 
-(* Unioning a graph's images over all small sources recovers its range
-   (moved here from timbda/Timbda0_rewrites.v). *)
-Lemma image_U0_rng (f : ZFSet) :
-  (forall a b, In (Couple a b) f -> In a U0) ->
-  (v ← U0 ;; image f {| v |}) = rng f.
+(** Unioning a graph's images over all sources in [Univ] recovers its range. *)
+Lemma image_Univ_rng (f : ZFSet) :
+  (forall a b, In (Couple a b) f -> In a Univ) ->
+  (v ← Univ ;; image f {| v |}) = rng f.
 Proof.
   intro Hsmall. apply set_ext; inc_def; intros b Hb.
   - apply iUnion_IN in Hb. destruct Hb as [v [_ Hb]].
     apply image_elim in Hb. destruct Hb as [a [_ Hab]].
     exact (rng_intro f a b Hab).
   - apply rng_elim in Hb. destruct Hb as [a Hab].
-    apply (IN_iUnion U0 (fun v => image f {| v |}) a b).
+    apply (IN_iUnion Univ (fun v => image f {| v |}) a b).
     + exact (Hsmall a b Hab).
     + exact (image_intro f {| a |} b a (IN_Sing a) Hab).
 Qed.
 
-(* ================================================================== *)
-(** * Diagonals, and the partial-identity universes *)
-(* ================================================================== *)
+(** ** Diagonals and partial identities *)
 
-(** The diagonal of a subset of [U0] is a subset of the diagonal on [U0]. *)
-Lemma diag_Inc S : (forall x, x ∈ S -> x ∈ U0) -> diag S ⊆ diag U0.
+(** The diagonal of a subset of [Univ] is a subset of the diagonal on [Univ]. *)
+Lemma Univ_diag_Inc S : (forall x, x ∈ S -> x ∈ Univ) -> diag S ⊆ diag Univ.
 Proof.
   intros HS. inc_def. intros x Hx.
   unfold diag in Hx. apply iUnion_IN in Hx. destruct Hx as [a [Ha Hx]].
@@ -776,46 +460,49 @@ Proof.
   unfold diag. apply IN_iUnion with (y := a); [ exact (HS a Ha) | apply IN_Sing ].
 Qed.
 
-(** The diagonal of a small set is small. *)
-Lemma diag_small S : S ∈ U0 -> diag S ∈ U0.
+(** The diagonal of a member is a member. *)
+Lemma Univ_diag S : S ∈ Univ -> diag S ∈ Univ.
 Proof.
-  intros HS. apply small_of_Inc with (V := Prod S S).
+  intros HS. apply Univ_of_Inc with (V := Prod S S).
   - inc_def. intros x Hx. unfold diag in Hx.
     apply iUnion_IN in Hx. destruct Hx as [a [Ha Hx]]. apply IN_Sing_EQ in Hx.
     rewrite Hx. apply Couple_IN_Prod; exact Ha.
-  - apply Prod_small; exact HS.
+  - apply Univ_Prod; exact HS.
 Qed.
 
-(** A member of [U0] is a subset of [U0] (transitivity). *)
-Lemma U0_subset S : IsSet S -> S ∈ U0 -> S ⊆ U0.
-Proof. intros HSs HS. apply (Inc_intro _ _ HSs). intros x Hx. exact (U0_transitive _ _ Hx HS). Qed.
-
-(** The range of a small set is small. *)
-Lemma rng_small X : X ∈ U0 -> rng X ∈ U0.
+(** The range of a member is a member. *)
+Lemma Univ_rng X : X ∈ Univ -> rng X ∈ Univ.
 Proof.
-  intros HX. apply small_of_Inc with (V := iUnion X (fun p => Sing (psnd p))).
+  intros HX. apply Univ_of_Inc with (V := iUnion X (fun p => Sing (psnd p))).
   - unfold rng. apply Comp_Inc.
-  - apply iUnion_U0; [ exact HX | ]. intros p Hp.
-    apply Sing_small. apply psnd_small. exact (U0_transitive _ _ Hp HX).
+  - apply Univ_iUnion; [ exact HX | ]. intros p Hp.
+    apply Univ_Sing. apply Univ_psnd. exact (Univ_transitive _ _ Hp HX).
 Qed.
 
-(** A small partial identity is small. *)
-Lemma smallId_small r : r ∈ smallId -> r ∈ U0.
-Proof. intro H. unfold smallId in H. exact (Inc_IN _ _ _ (Comp_Inc _ _) H). Qed.
+(** [pId]: the partial identities of [Univ] — the members of [Univ] that
+    are subsets of its diagonal.  A universe of types read as partial
+    identity relations. *)
+(* notation:  ⦃ r ∈ Univ | r ⊆ diag Univ ⦄ *)
+Definition pId : ZFSet :=
+  Comp Univ (fun r => Inc r (diag Univ)).
 
-(** The diagonal of any small set is a small partial identity. *)
-Lemma diag_in_smallId S : S ∈ U0 -> diag S ∈ smallId.
+(** A partial identity is a member of [Univ]. *)
+Lemma pId_Univ r : r ∈ pId -> r ∈ Univ.
+Proof. intro H. unfold pId in H. exact (Inc_IN _ _ _ (Comp_Inc _ _) H). Qed.
+
+(** The diagonal of any member of [Univ] is a partial identity. *)
+Lemma diag_in_pId S : S ∈ Univ -> diag S ∈ pId.
 Proof.
-  intro HS. unfold smallId. apply In_P_Comp.
-  - apply diag_small; exact HS.
-  - apply diag_Inc. intros x Hx. exact (U0_transitive _ _ Hx HS).
+  intro HS. unfold pId. apply In_P_Comp.
+  - apply Univ_diag; exact HS.
+  - apply Univ_diag_Inc. intros x Hx. exact (Univ_transitive _ _ Hx HS).
 Qed.
 
-(** A small partial identity is the diagonal of its own range — every element
-    of [smallId] is a (full) diagonal. *)
-Lemma diag_rng_smallId f : f ∈ smallId -> diag (rng f) = f.
+(** A partial identity is the diagonal of its own range — every element
+    of [pId] is a (full) diagonal. *)
+Lemma diag_rng_pId f : f ∈ pId -> diag (rng f) = f.
 Proof.
-  intro Hf. pose proof (In_Comp_P _ _ _ Hf) as Hsub.   (* f ⊆ diag U0 *)
+  intro Hf. pose proof (In_Comp_P _ _ _ Hf) as Hsub.   (* f ⊆ diag Univ *)
   pose proof (Inc_IsSet _ _ Hsub (IsSet_diag _)) as HfS.
   apply set_ext; [ inc_def | apply (Inc_intro _ _ HfS) ]; intros p Hp.
   - (* diag (rng f) ⊆ f *)
@@ -831,74 +518,276 @@ Proof.
     apply IN_iUnion with (y := c); [ apply (rng_intro _ c c); exact Hp | apply IN_Sing ].
 Qed.
 
-(* ================================================================== *)
-(** * The big partial identities [bigId], one level up at [U1].
+End Univ.
 
-    Everything above transports up the tower [U0 ∈ U1]: [bigId] is
-    [smallId] built over [U1] instead of [U0].  These are the analogues
-    used to model the sort [□] of PLC, where the [r ∈ U1] bound is what
-    keeps [(□,□)] products inside the universe (see
-    [paper/polymorphism.md]). *)
+(* ================================================================== *)
+(** * The tower: [Univ@{i} ∈ Univ@{j}] for [i < j] *)
 (* ================================================================== *)
 
-(** The diagonal of a [U1]-set is in [U1]. *)
-Lemma diag_small_U1 S : S ∈ U1 -> diag S ∈ U1.
+(** The lower universe is a member of the higher one: it is the image of
+    the [j]-level set of all [i]-level sets. *)
+Lemma Univ_in_Univ@{i j +} : In Univ@{i} Univ@{j}.
 Proof.
-  intros HS. apply big_of_Inc with (V := Prod S S).
-  - inc_def. intros x Hx. unfold diag in Hx.
-    apply iUnion_IN in Hx. destruct Hx as [a [Ha Hx]]. apply IN_Sing_EQ in Hx.
-    rewrite Hx. apply Couple_IN_Prod; exact Ha.
-  - apply Prod_U1; exact HS.
+  unfold Univ. rewrite In_mk.
+  unfold Hierarchy.Univ at 2. unfold IN.
+  exists Hierarchy.Univ@{i j}.
+  unfold Hierarchy.Univ. simpl.
+  split; intro e; exists e; apply injp_injp.
 Qed.
 
-(** The range of a [U1]-set is in [U1]. *)
-Lemma rng_big X : X ∈ U1 -> rng X ∈ U1.
+(** Hence it is also a subset of it. *)
+Lemma Univ_sub_Univ@{i j +} : forall X : ZFSet, X ∈ Univ@{i} -> X ∈ Univ@{j}.
 Proof.
-  intros HX. apply big_of_Inc with (V := iUnion X (fun p => Sing (psnd p))).
-  - unfold rng. apply Comp_Inc.
-  - apply iUnion_U1; [ exact HX | ]. intros p Hp.
-    apply U0_sub_U1_Sing. apply psnd_U1. exact (U1_transitive _ _ Hp HX).
+  intros X HX. apply Univ_transitive with Univ@{i}.
+  - exact HX.
+  - apply Univ_in_Univ.
 Qed.
 
-(** A big partial identity is a member of [U1]. *)
-Lemma bigId_big r : r ∈ bigId -> r ∈ U1.
-Proof. intro H. unfold bigId in H. exact (Inc_IN _ _ _ (Comp_Inc _ _) H). Qed.
-
-(** The diagonal of any [U1]-set is a big partial identity. *)
-Lemma diag_in_bigId S : S ∈ U1 -> diag S ∈ bigId.
+(** The identity relation on the lower partial identities is a partial
+    identity one level up.  (In a model where a sort [∗] denotes
+    [diag pId@{i}] and the next sort [□] ranges over [pId@{j}], this is
+    the axiom [∗ : □].) *)
+Lemma diag_pId_in_pId@{i j +} : diag pId@{i} ∈ pId@{j}.
 Proof.
-  intro HS. unfold bigId. apply In_P_Comp.
-  - apply diag_small_U1; exact HS.
-  - inc_def. intros x Hx.
-    unfold diag in Hx. apply iUnion_IN in Hx. destruct Hx as [a [Ha Hx]].
-    apply IN_Sing_EQ in Hx. rewrite Hx.
-    unfold diag. apply IN_iUnion with (y := a); [ exact (U1_transitive _ _ Ha HS) | apply IN_Sing ].
+  apply diag_in_pId.
+  apply Univ_of_Inc with (V := Univ@{i}).
+  - unfold pId. apply Comp_Inc.
+  - apply Univ_in_Univ.
 Qed.
 
-(** The type universe [∗] (value [diag smallId]) is a big partial identity:
-    the axiom [∗ : □] is discharged by the tower [U0 ∈ U1] — [smallId ⊆ U0 ∈
-    U1] gives [smallId ∈ U1], and then [diag smallId ∈ bigId]. *)
+Unset Universe Polymorphism.
+
+(* ================================================================== *)
+(** * The named universes [U0 ∈ U1] *)
+(* ================================================================== *)
+
+(** Two instances of [Univ], at the levels [u0 < u1].  A member of [U0]
+    is called _small_. *)
+Definition U0 : ZFSet := Univ@{u0}.
+Definition U1 : ZFSet := Univ@{u1}.
+
+#[global] Instance IsSet_U0 : IsSet U0.
+Proof. exact IsSet_Univ. Qed.
+
+#[global] Instance IsSet_U1 : IsSet U1.
+Proof. exact IsSet_Univ. Qed.
+
+Lemma U0_in_U1 : In U0 U1.
+Proof. exact Univ_in_Univ. Qed.
+
+(** [U0 ⊆ U1] as sets. *)
+Lemma U0_sub_U1 : forall X : ZFSet, X ∈ U0 -> X ∈ U1.
+Proof. exact Univ_sub_Univ. Qed.
+
+(** ** Derived universe-level sets *)
+
+(** The full diagonal on the universe [U0] — the identity relation on
+    every small set. *)
+Definition anyId : ZFSet := diag U0.
+
+(** [smallId]: the small partial identities — small subsets of the
+    diagonal on [U0]. *)
+(* notation:  ⦃ r ∈ U0 | r ⊆ diag U0 ⦄ *)
+Definition smallId : ZFSet := pId@{u0}.
+
+(** [bigId]: the same construction one level up, over [U1]. *)
+(* notation:  ⦃ r ∈ U1 | r ⊆ diag U1 ⦄ *)
+Definition bigId : ZFSet := pId@{u1}.
+
+(** The identity relation on the partial identities [pIdFun U0] — the
+    diagonal {⟨f,f⟩ : f ∈ pIdFun U0}. *)
+Definition is_type : ZFSet := diag (pIdFun U0).
+
 Lemma diag_smallId_in_bigId : diag smallId ∈ bigId.
-Proof.
-  apply diag_in_bigId.
-  apply big_of_Inc with (V := U0).
-  - unfold smallId. apply Comp_Inc.
-  - apply U0_in_U1.
-Qed.
+Proof. exact diag_pId_in_pId. Qed.
 
-(** A big partial identity is the diagonal of its own range. *)
-Lemma diag_rng_bigId f : f ∈ bigId -> diag (rng f) = f.
-Proof.
-  intro Hf. pose proof (In_Comp_P _ _ _ Hf) as Hsub.   (* f ⊆ diag U1 *)
-  pose proof (Inc_IsSet _ _ Hsub (IsSet_diag _)) as HfS.
-  apply set_ext; [ inc_def | apply (Inc_intro _ _ HfS) ]; intros p Hp.
-  - apply iUnion_IN in Hp. destruct Hp as [b [Hb Hp]]. apply IN_Sing_EQ in Hp. subst p.
-    apply rng_elim in Hb. destruct Hb as [a Hab].
-    pose proof (Inc_IN _ _ _ Hsub Hab) as Hd.
-    apply iUnion_IN in Hd. destruct Hd as [c [_ Hc]]. apply IN_Sing_EQ in Hc.
-    pose proof (Couple_inj_left _ _ _ _ Hc) as Ea.
-    pose proof (Couple_inj_right _ _ _ _ Hc) as Eb. subst a b. exact Hab.
-  - pose proof (Inc_IN _ _ _ Hsub Hp) as Hd.
-    apply iUnion_IN in Hd. destruct Hd as [c [_ Hpc]]. apply IN_Sing_EQ in Hpc. subst p.
-    apply IN_iUnion with (y := c); [ apply (rng_intro _ c c); exact Hp | apply IN_Sing ].
-Qed.
+(** ** The lemmas of [Univ], stated for [U0] and for [U1]
+
+    These are instances of the polymorphic lemmas above, under the names
+    they have always had.  A further universe does not need them: the
+    polymorphic lemmas apply to it directly. *)
+
+(** *** At [U0] *)
+
+Lemma U0_transitive : forall X Y : ZFSet, In X Y -> In Y U0 -> In X U0.
+Proof. exact Univ_transitive. Qed.
+
+Lemma U0_subset : forall S : ZFSet, IsSet S -> S ∈ U0 -> S ⊆ U0.
+Proof. exact Univ_subset. Qed.
+
+Lemma small_of_Inc : forall X V : ZFSet, X ⊆ V -> V ∈ U0 -> X ∈ U0.
+Proof. exact Univ_of_Inc. Qed.
+
+Lemma Empty_small : In Empty U0.
+Proof. exact Univ_Empty. Qed.
+
+Lemma Sing_small : forall X : ZFSet, In X U0 -> In (Sing X) U0.
+Proof. exact Univ_Sing. Qed.
+
+Lemma Paire_small :
+  forall X Y : ZFSet, In X U0 -> In Y U0 -> In (Paire X Y) U0.
+Proof. exact Univ_Paire. Qed.
+
+Lemma Union_small : forall X : ZFSet, In X U0 -> In (Union X) U0.
+Proof. exact Univ_Union. Qed.
+
+Lemma BinUnion_small :
+  forall A B : ZFSet, A ∈ U0 -> B ∈ U0 -> A ∪ B ∈ U0.
+Proof. exact Univ_BinUnion. Qed.
+
+Lemma In_Power_U0 : forall X : ZFSet, In X U0 -> In (Power X) U0.
+Proof. exact Univ_Power. Qed.
+
+Lemma natZ_small : forall k : nat, In (natZ k) U0.
+Proof. exact Univ_natZ. Qed.
+
+Lemma Omega_small : In Omega U0.
+Proof. exact Univ_Omega. Qed.
+
+Lemma Couple_small :
+  forall X Y : ZFSet, In X U0 -> In Y U0 -> In (Couple X Y) U0.
+Proof. exact Univ_Couple. Qed.
+
+Lemma Couple_small_inv :
+  forall X Y : ZFSet, In (Couple X Y) U0 -> In X U0 /\ In Y U0.
+Proof. exact Univ_Couple_inv. Qed.
+
+Lemma pfst_small : forall X : ZFSet, In X U0 -> In (pfst X) U0.
+Proof. exact Univ_pfst. Qed.
+
+Lemma psnd_small : forall X : ZFSet, In X U0 -> In (psnd X) U0.
+Proof. exact Univ_psnd. Qed.
+
+Lemma iUnion_U0 :
+  forall (A : ZFSet) (B : ZFSet -> ZFSet),
+  In A U0 -> (forall a, In a A -> In (B a) U0) -> In (iUnion A B) U0.
+Proof. exact Univ_iUnion. Qed.
+
+Lemma Prod_small :
+  forall A B : ZFSet, A ∈ U0 -> B ∈ U0 -> Prod A B ∈ U0.
+Proof. exact Univ_Prod. Qed.
+
+Lemma Arr_small :
+  forall A B : ZFSet, A ∈ U0 -> B ∈ U0 -> A ⇒ B ∈ U0.
+Proof. exact Univ_Arr. Qed.
+
+Lemma U0_Pi :
+  forall (A : ZFSet) (B : ZFSet -> ZFSet),
+  A ∈ U0 -> (forall a, a ∈ A -> B a ∈ U0) -> Pi A B ∈ U0.
+Proof. exact Univ_Pi. Qed.
+
+Lemma image_U0_rng :
+  forall f : ZFSet, (forall a b, In (Couple a b) f -> In a U0) ->
+  (v ← U0 ;; image f {| v |}) = rng f.
+Proof. exact image_Univ_rng. Qed.
+
+Lemma diag_Inc :
+  forall S : ZFSet, (forall x, x ∈ S -> x ∈ U0) -> diag S ⊆ diag U0.
+Proof. exact Univ_diag_Inc. Qed.
+
+Lemma diag_small : forall S : ZFSet, S ∈ U0 -> diag S ∈ U0.
+Proof. exact Univ_diag. Qed.
+
+Lemma rng_small : forall X : ZFSet, X ∈ U0 -> rng X ∈ U0.
+Proof. exact Univ_rng. Qed.
+
+Lemma smallId_small : forall r : ZFSet, r ∈ smallId -> r ∈ U0.
+Proof. exact pId_Univ. Qed.
+
+Lemma diag_in_smallId : forall S : ZFSet, S ∈ U0 -> diag S ∈ smallId.
+Proof. exact diag_in_pId. Qed.
+
+Lemma diag_rng_smallId :
+  forall f : ZFSet, f ∈ smallId -> diag (rng f) = f.
+Proof. exact diag_rng_pId. Qed.
+
+(** *** At [U1] *)
+
+Lemma U1_transitive : forall X Y : ZFSet, In X Y -> In Y U1 -> In X U1.
+Proof. exact Univ_transitive. Qed.
+
+Lemma U1_subset : forall S : ZFSet, IsSet S -> S ∈ U1 -> S ⊆ U1.
+Proof. exact Univ_subset. Qed.
+
+Lemma big_of_Inc : forall X V : ZFSet, X ⊆ V -> V ∈ U1 -> X ∈ U1.
+Proof. exact Univ_of_Inc. Qed.
+
+Lemma U0_sub_U1_Empty : In Empty U1.
+Proof. exact Univ_Empty. Qed.
+
+Lemma U0_sub_U1_Sing : forall X : ZFSet, In X U1 -> In (Sing X) U1.
+Proof. exact Univ_Sing. Qed.
+
+Lemma Paire_U1 :
+  forall X Y : ZFSet, In X U1 -> In Y U1 -> In (Paire X Y) U1.
+Proof. exact Univ_Paire. Qed.
+
+Lemma Union_U1 : forall X : ZFSet, In X U1 -> In (Union X) U1.
+Proof. exact Univ_Union. Qed.
+
+Lemma BinUnion_U1 : forall A B : ZFSet, A ∈ U1 -> B ∈ U1 -> A ∪ B ∈ U1.
+Proof. exact Univ_BinUnion. Qed.
+
+Lemma In_Power_U1 : forall X : ZFSet, In X U1 -> In (Power X) U1.
+Proof. exact Univ_Power. Qed.
+
+Lemma natZ_U1 : forall k : nat, In (natZ k) U1.
+Proof. exact Univ_natZ. Qed.
+
+Lemma Omega_U1 : In Omega U1.
+Proof. exact Univ_Omega. Qed.
+
+Lemma Couple_U1 :
+  forall X Y : ZFSet, In X U1 -> In Y U1 -> In (Couple X Y) U1.
+Proof. exact Univ_Couple. Qed.
+
+Lemma Couple_U1_inv :
+  forall X Y : ZFSet, In (Couple X Y) U1 -> In X U1 /\ In Y U1.
+Proof. exact Univ_Couple_inv. Qed.
+
+Lemma pfst_U1 : forall X : ZFSet, In X U1 -> In (pfst X) U1.
+Proof. exact Univ_pfst. Qed.
+
+Lemma psnd_U1 : forall X : ZFSet, In X U1 -> In (psnd X) U1.
+Proof. exact Univ_psnd. Qed.
+
+Lemma iUnion_U1 :
+  forall (A : ZFSet) (B : ZFSet -> ZFSet),
+  In A U1 -> (forall a, In a A -> In (B a) U1) -> In (iUnion A B) U1.
+Proof. exact Univ_iUnion. Qed.
+
+Lemma Prod_U1 : forall A B : ZFSet, A ∈ U1 -> B ∈ U1 -> Prod A B ∈ U1.
+Proof. exact Univ_Prod. Qed.
+
+Lemma Arr_U1 :
+  forall A B : ZFSet, A ∈ U1 -> B ∈ U1 -> A ⇒ B ∈ U1.
+Proof. exact Univ_Arr. Qed.
+
+Lemma U1_Pi :
+  forall (A : ZFSet) (B : ZFSet -> ZFSet),
+  A ∈ U1 -> (forall a, a ∈ A -> B a ∈ U1) -> Pi A B ∈ U1.
+Proof. exact Univ_Pi. Qed.
+
+Lemma image_U1_rng :
+  forall f : ZFSet, (forall a b, In (Couple a b) f -> In a U1) ->
+  (v ← U1 ;; image f {| v |}) = rng f.
+Proof. exact image_Univ_rng. Qed.
+
+Lemma diag_Inc_U1 :
+  forall S : ZFSet, (forall x, x ∈ S -> x ∈ U1) -> diag S ⊆ diag U1.
+Proof. exact Univ_diag_Inc. Qed.
+
+Lemma diag_small_U1 : forall S : ZFSet, S ∈ U1 -> diag S ∈ U1.
+Proof. exact Univ_diag. Qed.
+
+Lemma rng_big : forall X : ZFSet, X ∈ U1 -> rng X ∈ U1.
+Proof. exact Univ_rng. Qed.
+
+Lemma bigId_big : forall r : ZFSet, r ∈ bigId -> r ∈ U1.
+Proof. exact pId_Univ. Qed.
+
+Lemma diag_in_bigId : forall S : ZFSet, S ∈ U1 -> diag S ∈ bigId.
+Proof. exact diag_in_pId. Qed.
+
+Lemma diag_rng_bigId : forall f : ZFSet, f ∈ bigId -> diag (rng f) = f.
+Proof. exact diag_rng_pId. Qed.

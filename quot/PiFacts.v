@@ -1,24 +1,32 @@
-(* PiFacts.v: general ZFSet / Pi lemmas gathered from the timbda
-   development (Timbda2, TimSTLC, Parametricity). *)
+(** * PiFacts.v — further lemmas about function graphs and [Pi].
+
+    The basic theory of [Pi] and [applyFun] is in [ZFSetFacts.v].  This
+    file adds lemmas that also need the diagonal relations of
+    [Diagonal.v]:
+
+    - criteria for a graph to be single-valued ([isFunction]);
+    - the [η] law for [Pi], and function spaces over a relabelled domain;
+    - two equations for unions of singletons and separations. *)
 
 From Stdlib Require Import FunctionalExtensionality.
 Require Import ZFNotation Diagonal ZFSetFacts Projections.
 
 Open Scope zf_scope.
 
-(* -- from Timbda2 -- *)
+(** ** Single-valued graphs *)
+
+(** A relation is _diagonal_ when every edge relates a value to itself. *)
 Definition is_diag (r : ZFSet) : Prop := forall a b, ⟨ a , b ⟩ ∈ r -> a = b.
 
 (** A diagonal relation is single-valued (a function): both [b1] and [b2]
-    equal the common source [a].  Used to discharge the [isFunction] filter
-    that [eval_lam] / [eval_lamb] now place on the function value. *)
+    equal the common source [a]. *)
 Lemma isFunction_of_diag : forall r : ZFSet, is_diag r -> isFunction r.
 Proof.
   intros r Hd a b1 b2 H1 H2.
   pose proof (Hd a b1 H1) as E1. pose proof (Hd a b2 H2) as E2. congruence.
 Qed.
 
-(** A *constant* graph [{⟨k s, c⟩ : s ∈ A}] (every edge has target [c]) is
+(** A _constant_ graph [{⟨k s, c⟩ : s ∈ A}] (every edge has target [c]) is
     single-valued. *)
 Lemma isFunction_const_graph (A : ZFSet) (k : ZFSet -> ZFSet) (c : ZFSet) :
   isFunction (s ← A ;; {| ⟨ k s , c ⟩ |}).
@@ -47,7 +55,9 @@ Proof.
   pose proof (Hdet s1 s2 Hs1 Hs2 H) as Hv. congruence.
 Qed.
 
-(* -- from TimSTLC -- *)
+(** Relabelling the edges [⟨ab, cd⟩] of a function [h] as [⟨kf ab, vf cd⟩]
+    gives a single-valued graph when the relabelling [kf] of the sources
+    is injective on the domain. *)
 Lemma proj_isFunction (A : ZFSet) (B : ZFSet -> ZFSet) (h : ZFSet)
       (kf vf : ZFSet -> ZFSet) :
   (forall ab ab', ab ∈ A -> ab' ∈ A -> kf ab = kf ab' -> ab = ab') ->
@@ -76,7 +86,9 @@ Proof.
   subst qc2. rewrite Eb1, Eb2. reflexivity.
 Qed.
 
-(** The relational application packed into the [Eapp] arm: iterating a
+(** ** Unions over a function *)
+
+(** Relational application: iterating over a
     function [G] and keeping the diagonal of the output whenever the input
     matches [a1].  When [G] is a single-valued relation containing the
     edge [⟨a1,b0⟩], exactly that edge survives, leaving [{|⟨b0,b0⟩|}]. *)
@@ -102,7 +114,8 @@ Proof.
     apply In_P_Comp; [ apply IN_Sing | reflexivity ].
 Qed.
 
-(* -- from Parametricity -- *)
+(** Unioning the ranges of the functions on a one-point domain recovers
+    the codomain at that point. *)
 Lemma Eimg_Pi_Sing : forall x (B : ZFSet -> ZFSet), IsSet (B x) ->
   (f ← Pi (Sing x) B ;; rng f) = B x.
 Proof.
@@ -120,7 +133,9 @@ Proof.
     + rewrite (iUnion_Sing_l x (fun a => {| ⟨ a , z ⟩ |}) (IsSet_Sing _)), rng_Sing_Couple. apply IN_Sing.
 Qed.
 
-(* [η] for [Pi]: a function equals the graph of its own application. *)
+(** ** The [η] law and relabelled domains *)
+
+(** [η] for [Pi]: a function equals the graph of its own application. *)
 Lemma Pi_eta : forall E B g,
   g ∈ Pi E B -> g = (a ← E ;; {| ⟨ a , applyFun g a ⟩ |}).
 Proof.
@@ -134,8 +149,8 @@ Proof.
     exact (pi_value_edge _ _ _ _ Hg Ha).
 Qed.
 
-(* Reprojecting a function on the relabelled domain [{⟨x,a⟩ : a∈E}] is the
-   graph of its application at [⟨x,·⟩]. *)
+(** Reprojecting a function on the relabelled domain [{⟨x,a⟩ : a∈E}] is the
+    graph of its application at [⟨x,·⟩]. *)
 Lemma reproject_graph : forall x E (G : ZFSet -> ZFSet) h,
   h ∈ Pi (a ← E ;; {| ⟨ x , a ⟩ |}) G ->
   ('⟨ p, b ⟩ ← h ;; {| ⟨ psnd p, b ⟩ |})
@@ -162,6 +177,8 @@ Proof.
     + rewrite pfst_Couple, psnd_Couple, psnd_Couple. apply IN_Sing.
 Qed.
 
+(** Hence the functions on the relabelled domain, reprojected, are exactly
+    the functions on [E]. *)
 Lemma reproject_Pi : forall x E (G : ZFSet -> ZFSet),
   (h ← Pi (a ← E ;; {| ⟨ x , a ⟩ |}) G
      ;; {| '⟨ p, b ⟩ ← h ;; {| ⟨ psnd p, b ⟩ |} |})
@@ -224,6 +241,9 @@ Proof.
     rewrite Hgoal. apply IN_Sing.
 Qed.
 
+(** ** Separation and unions of singletons *)
+
+(** Separating inside a union of singletons is separating from the union. *)
 Lemma Comp_iUnion_Sing (E : ZFSet) (g : ZFSet -> ZFSet) (P : ZFSet -> Prop) :
   (h ← E ;; ⦃ f ∈ {| g h |} | P f ⦄)
   = ⦃ x ∈ (h ← E ;; {| g h |}) | P x ⦄.

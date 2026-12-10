@@ -6,14 +6,14 @@ Rocq's ordinary (Leibniz) `=`, the usual set-formers and their laws, a theory
 of functions as sets of pairs, and a tower of Grothendieck universes
 `U0 ∈ U1` for interpreting types as sets.
 
-## Values: sets, atoms and pairs
+## Values: sets, natural numbers and pairs
 
 The underlying representation is the `Ens` type of
 [`sweirich/zfc`](https://github.com/sweirich/zfc), a fork of Benjamin Werner's
 ZFC development included here as the `zfc/` submodule. Besides sets, `Ens` has
 two other kinds of values:
 
-- **atoms** `atom n` for natural numbers, and
+- **natural numbers** `atom n`, and
 - **primitive pairs** `pair a b`.
 
 Neither has members, and values of different kinds are never equal. So
@@ -29,6 +29,7 @@ the fork's `ATOMS_AND_PAIRS.md` for details.
 | `utils/` | The axioms the library uses (see below); `utils/axioms.v` is the entry point. |
 | `ens/` | Further operations on `Ens`: binary union and intersection, indexed union, the dependent function space `Pi`, domain and range, pair projections, natural numbers; their setoid instances and laws. |
 | `quot/` | The quotient `ZFSet := Ens / EQ` and the theory built on it. |
+| `examples/` | Tutorials: set-theoretic semantics for the simply typed λ-calculus (`STLC.v`) and for the calculus of constructions (`CC.v`). |
 
 Within `quot/`:
 
@@ -46,8 +47,12 @@ Within `quot/`:
   recursion.
 - `Diagonal.v`, `PiFacts.v`: lemmas about diagonal relations and function
   graphs.
-- `Universes.v`: the Grothendieck universes `U0 ∈ U1` and the lemmas that each
-  is closed under the set-formers.
+- `Universes.v`: Grothendieck universes and the lemmas that each is closed
+  under the set-formers. `ZFSet` is one type at a fixed Rocq universe level, but
+  the universes inside it are universe polymorphic: `Univ@{i}` is a set for
+  every lower level `i`, its closure lemmas are proved once for all `i`, and
+  `Univ@{i} ∈ Univ@{j}` whenever `i < j`. Two instances are named, `U0 ∈ U1`;
+  another is a new level and one definition (`Definition U2 := Univ@{u2}`).
 
 ## Using the library
 
@@ -57,6 +62,32 @@ The logical name of the library is `zf`.
 Require Import zf.ZFSets.            (* the set theory: re-exports quot/ *)
 Require Import zf.quot.Universes.    (* the universes U0 and U1 (not re-exported) *)
 ```
+
+`Overview.v` is a guided tour of the type `ZFSet`, its operations and their
+properties: it states each basic law in the library's notation and names the
+lemma that proves it.
+
+There are two worked examples in `examples/`:
+
+- `STLC.v` interprets the types of the simply typed λ-calculus as sets and
+  its terms as their elements, and proves that the interpretation is sound
+  for typing and validates the β-law.
+- `CC.v` gives a proof-irrelevant model of the calculus of constructions:
+  `Prop` denotes the set of truth values, `Type` denotes the universe `U0`,
+  and functions use Aczel's encoding so that a product of propositions is a
+  proposition. It proves soundness for typing and conversion, and derives
+  the consistency of the calculus.
+
+## Documentation
+
+`make doc` builds HTML documentation in `html/` with rocqdoc, from the
+coqdoc comments in the sources. Start at `html/index.html` (the table of
+contents), or `html/identifiers.html` for the index of definitions and lemmas.
+Proofs are folded by default; click one to open it, or use "Show proofs" in
+the page header. The header, footer and stylesheet are in `doc/`, and
+`doc/tidy.pl` (which needs `perl`) post-processes the pages. `doc/toc.pl`
+rewrites the table of contents: it holds the introduction, the grouping and
+order of the modules, and one-line descriptions of the `zfc` modules.
 
 ## Axioms
 

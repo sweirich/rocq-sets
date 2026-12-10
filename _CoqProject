@@ -26,3 +26,11 @@ quot/PiFacts.v
 # The universe tower [U0 ∈ U1] and its closure theory.  Deliberately NOT
 # re-exported by ZFSets.v: require it explicitly to get [U0] / [U1].
 quot/Universes.v
+
+# A guided tour of the type ZFSet, its operations and their properties.
+Overview.v
+
+# Tutorials: set-theoretic semantics for the simply typed λ-calculus and
+# for the calculus of constructions.
+examples/STLC.v
+examples/CC.v

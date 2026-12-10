@@ -1,6 +1,8 @@
-(* EnsDefs.v: Aczel-style set-theoretic operations on Ens that
-   aren't part of the base zfc library. Notation-free; see
-   EnsNotation.v for ens_scope syntax. *)
+(** * EnsDefs.v — further set-theoretic operations on [Ens].
+
+    Aczel-style operations on [Ens] that are not part of the base [zfc]
+    library.  Notation-free; see [EnsNotation.v] for the [ens_scope]
+    syntax. *)
 
 Require Import Sets.
 Require Import Axioms.
@@ -10,7 +12,7 @@ Require Import Omega.
 (* [Ens] is now universe polymorphic (so [Hierarchy.v] can reuse it for
    the "small sets").  This quotient/library layer, however, only ever
    works at a single universe.  We pin [Ens] to one shared monomorphic
-   universe [ulib] for the whole [lib]/[timbda] development so that every
+   universe [ulib] for the whole development so that every
    occurrence lands in the same universe — in particular the invariant
    positions ([exists a : Ens, …], [eq] on [Ens]) that cumulativity alone
    cannot reconcile.  The notation is re-exported through [EnsNotation]. *)
@@ -18,6 +20,8 @@ Monomorphic Universe ulib.
 Notation Ens := Ens@{ulib}.
 
 
+
+(** ** Unions and intersections *)
 
 (** Indexed union: iUnion E F = ∪_{x ∈ E} F(x), using the Aczel
     decomposition of [E] directly. *)
@@ -37,6 +41,8 @@ Definition BinUnion (E E' : Ens) : Ens := Union (Paire E E').
 
 Definition BinInter (A B : Ens) : Ens := Comp A (fun x => IN x B).
 
+(** ** Function spaces *)
+
 (** Dependent product of sets: [Pi A B] is the set of total functional
     graphs [f] from [A] into [⋃B] with [f(a) ∈ B(a)] for every [a ∈ A].
 
@@ -52,6 +58,8 @@ Definition Pi (A : Ens) (B : Ens -> Ens) : Ens :=
           /\ (forall a b1 b2,
                 IN (Couple a b1) f -> IN (Couple a b2) f -> EQ b1 b2)).
 
+
+(** ** Couples: subsingletons, projections, pattern-binding unions *)
 
 (** Projections of the primitive couple [pair a b] (the [Couple] of
     [Cartesian.v]).  Off a couple they return the empty set. *)
@@ -83,7 +91,7 @@ Definition proj2 (t : Ens) : Ens := pfst (psnd t).
 Definition proj3 (t : Ens) : Ens := psnd (psnd t).
 
 
-(** Relational domain, range, image.
+(** ** Relations: domain, range, image
 
     A relation [r] is a set of ordered pairs. The domain is the set
     of first components, the range is the set of second components,
@@ -107,10 +115,10 @@ Definition image (r S : Ens) : Ens :=
                    IN a S /\ IN (Couple a b) r).
 
 
-(** Naturals.
+(** ** Natural numbers
 
     [natZ n] is [Nat n] (defined in Omega.v); [natSet] is [Omega]
-    (already a notation [ω] in Notation.v). *)
+    (already a notation [ω] in EnsNotation.v). *)
 
 Definition natZ (n : nat) : Ens := Nat n.
 

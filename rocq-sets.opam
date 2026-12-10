@@ -4,7 +4,7 @@ version: "dev"
 synopsis: "ZF-style set theory in Rocq, as a quotient of Aczel's sets"
 description: """
 A Rocq library of ZF-style set theory, built as a quotient of Aczel's
-type-theoretic encoding of sets (with atoms and primitive pairs). It provides
+type-theoretic encoding of sets (with natural numbers and primitive pairs). It provides
 a type ZFSet whose equality is Leibniz equality, the usual set-formers and
 their laws, functions as sets of pairs, and Grothendieck universes U0 ∈ U1.
 Installed under the logical name `zf`.

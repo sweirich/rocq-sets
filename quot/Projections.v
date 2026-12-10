@@ -6,7 +6,7 @@
       FST(f)   = { ⟨FST x, FST y⟩ | ⟨x,y⟩ ∈ f }
       SND(f)   = { ⟨SND x, SND y⟩ | ⟨x,y⟩ ∈ f }
 
-    [FST]/[SND] are defined by recursion on set *rank* (∈-recursion), not by
+    [FST]/[SND] are defined by recursion on set _rank_ (∈-recursion), not by
     structural recursion: the recursive calls land on the components
     [pfst e] / [psnd e] of the couples [e ∈ f], which are smaller in rank but
     are not structural subterms of [f].  We therefore use well-founded
@@ -36,7 +36,7 @@ Require Import ZFNotation.
 Require Import Diagonal.
 Require Import Foundation.
 
-(** ** Membership helpers for the [mk]/[repr]/[sup] interface. *)
+(** ** Membership helpers for the [mk]/[repr]/[sup] interface *)
 
 (* Every [pi2]-component of an [Ens] is a member of it. *)
 Lemma IN_pi2 : forall (E : Ens) (a : pi1 E), IN (pi2 E a) E.
@@ -83,7 +83,7 @@ Proof.
   exists a. rewrite <- (mk_repr e). apply mk_eq. exact Ha.
 Qed.
 
-(** ** Couples. *)
+(** ** Couples *)
 
 (* [f] is a couple iff it is the couple of its two projections. *)
 Definition isCouple (f : ZFSet) : Prop := exists x y, f = ⟨ x , y ⟩.
@@ -125,7 +125,7 @@ Proof.
     solve [ discriminate H | reflexivity | exfalso; apply H; reflexivity | intro; discriminate ].
 Qed.
 
-(* No couple is a *member* of another couple — couples are memberless. *)
+(* No couple is a _member_ of another couple — couples are memberless. *)
 Lemma Couple_not_in_Couple : forall a v c d, ⟨ a , v ⟩ ∈ ⟨ c , d ⟩ -> False.
 Proof. intros a v c d H. exact (not_In_Couple _ _ _ H). Qed.
 
@@ -135,7 +135,7 @@ Proof.
   intros f [x [y H]]. subst f. rewrite pfst_Couple, psnd_Couple. reflexivity.
 Qed.
 
-(** ** The recursion: rank order and the generic step. *)
+(** ** The recursion: rank order and the generic step *)
 
 (* The well-founded order for the recursion: [x] is [pfst] or [psnd] of some
    couple member of [y]. *)
@@ -187,7 +187,7 @@ Defined.
 Definition projRec (base : ZFSet -> ZFSet) : ZFSet -> ZFSet :=
   Fix wf_projBelow (fun _ => ZFSet) (proj_step base).
 
-(** ** Unfolding lemmas for the generic recursor. *)
+(** ** Unfolding lemmas for the generic recursor *)
 
 (* [proj_step] uses its recursive argument only by applying it, so it does not
    depend on the [projBelow] proofs — the hypothesis [Fix_eq] needs. *)
@@ -256,7 +256,7 @@ Proof.
              (fun e => ⟨ projRec base (pfst e) , projRec base (psnd e) ⟩)).
 Qed.
 
-(** ** [FST] and [SND]. *)
+(** ** [FST] and [SND] *)
 
 Definition FST : ZFSet -> ZFSet := projRec pfst.
 Definition SND : ZFSet -> ZFSet := projRec psnd.
@@ -280,7 +280,7 @@ Lemma SND_rel : forall f : ZFSet,
 Proof. intros f Hf. unfold SND. apply projRec_rel. exact Hf. Qed.
 
 (* ================================================================== *)
-(** ** [FST] / [SND] of a functional graph. *)
+(** ** [FST] / [SND] of a functional graph *)
 (* ================================================================== *)
 
 (** A functional graph [{⟨a, g a⟩ : a ∈ S}] is a set, hence never a couple. *)

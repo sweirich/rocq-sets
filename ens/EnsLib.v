@@ -1,12 +1,14 @@
-(* EnsLib.v: Setoid instances and derived lemmas for the [Ens]-level
-   operations of [EnsDefs.v], over the sorted [Ens] (atoms, couples, sets)
-   of [zf/zfc/Sets.v].
+(** * EnsLib.v — setoid instances and laws for the [Ens] operations.
 
-   Where a law reads a value off the members of a set ("the union of a
-   singleton is its element", "the union over [E] of the singletons is
-   [E]"), it holds only for a *set* and now carries an [is_set] premise:
-   a set-former always produces a set, and an atom or couple is equal to
-   no set. *)
+    Setoid instances and derived lemmas for the [Ens]-level operations of
+    [EnsDefs.v], over the sorted [Ens] (atoms, couples, sets) of
+    [zf/zfc/Sets.v].
+
+    Where a law reads a value off the members of a set ("the union of a
+    singleton is its element", "the union over [E] of the singletons is
+    [E]"), it holds only for a _set_ and carries an [is_set] premise: a
+    set-former always produces a set, and an atom or couple is equal to
+    no set. *)
 
 Require Import Sets.
 Require Import Axioms.
@@ -25,7 +27,7 @@ Require zf.utils.axioms.
 Set Universe Polymorphism.
 Unset Universe Minimization ToSet.
 
-(** The set-formers of [EnsDefs] produce sets. *)
+(** ** The derived set-formers produce sets *)
 
 Lemma iUnion_is_set : forall (E : Ens) (F : Ens -> Ens), is_set (iUnion E F).
 Proof. intros E F. destruct E; exact I. Qed.
@@ -42,8 +44,10 @@ Proof. intro r. unfold rng. apply Comp_is_set. Qed.
 Lemma image_is_set : forall r S : Ens, is_set (image r S).
 Proof. intros r S. unfold image. apply Comp_is_set. Qed.
 
-(** EQ as a setoid equivalence + Proper instances for the standard
-    operations, so that [setoid_rewrite] can drive rewrites under [≃]. ***)
+(** ** Setoid structure
+
+    [EQ] as a setoid equivalence, and [Proper] instances for the standard
+    operations, so that [setoid_rewrite] can drive rewrites under [≃]. *)
 
 #[global] Instance EQ_Equivalence : Equivalence EQ.
 Proof.
@@ -150,7 +154,7 @@ Proof.
 Qed.
 
 
-(** Reusable lemmas about Union and Comp ***)
+(** ** Unions and separation *)
 
 (** The union of a singleton is its element — when that element is a set.
     (For an atom or couple [E], [⋃ {| E |}] is the empty set.) *)
@@ -181,10 +185,10 @@ Proof.
 Qed.
 
 
-(** Simplification lemmas for iUnion
+(** ** Indexed unions
 
   Intro needs F extensionally sound (EQ-respecting) since elements of E are
-  only EQ-witnessed by the Aczel index; elim does not. ***)
+  only EQ-witnessed by the Aczel index; elim does not. *)
 
 Theorem IN_iUnion :
   forall (E : Ens) (F : Ens -> Ens) (y x : Ens),
@@ -254,7 +258,7 @@ Proof.
     + apply IN_Sing.
 Qed.
 
-(** Soundness of iUnion in its index argument. ***)
+(** Soundness of iUnion in its index argument. *)
 
 Lemma iUnion_sound_l :
   forall (E E' : Ens) (F : Ens -> Ens),
@@ -294,7 +298,7 @@ Proof.
     + exact HzGy.
 Qed.
 
-(** [iUnion] as a setoid morphism in both arguments. ***)
+(** [iUnion] as a setoid morphism in both arguments. *)
 
 #[global] Instance iUnion_Proper :
   Proper (EQ ==> (EQ ==> EQ) ==> EQ) iUnion.
@@ -322,6 +326,8 @@ Proof.
 Qed.
 
 
+(** ** Subsingletons and nonempty sets *)
+
 Lemma Sing_is_subsingleton : forall a : Ens, is_subsingleton {| a |}.
 Proof.
   intros a y z Hy Hz.
@@ -330,8 +336,6 @@ Proof.
   apply EQ_sym; apply IN_Sing_EQ; assumption.
 Qed.
 
-
-(** pfst / psnd soundness and projection equations ***)
 
 Lemma is_subsingleton_sound :
   forall x y : Ens, x ≃ y -> is_subsingleton x -> is_subsingleton y.
@@ -354,6 +358,9 @@ Proof.
   apply IN_sound_right with x; assumption.
 Qed.
 
+(** ** Projections of couples and triples *)
+
+(** Soundness of [pfst] / [psnd], and the projection equations. *)
 Lemma pfst_sound : forall x y : Ens, x ≃ y -> pfst x ≃ pfst y.
 Proof.
   intros x y Hxy.
@@ -403,7 +410,9 @@ Qed.
 
 
 
-(* Every element of natId is EQ to a diagonal pair of encoded naturals. *)
+(** ** The identity relation on [ω] *)
+
+(** Every element of natId is EQ to a diagonal pair of encoded naturals. *)
 Lemma IN_natId_EXType :
   forall p : Ens, p ∈ natId ->
   EXType _ (fun n : nat => p ≃ ⟨ Nat n , Nat n ⟩).
@@ -446,7 +455,9 @@ Proof.
 Qed.
 
 
-(** dom / rng / image: soundness, introduction and elimination.
+(** ** Relations: domain, range, image
+
+   Soundness, introduction and elimination.
 
    The ambient sets are the replacements [⋃_{p∈r} {pfst p}] and
    [⋃_{p∈r} {psnd p}]; the bodies respect [≃] through [pfst_sound] /
@@ -622,7 +633,7 @@ Proof.
   apply Couple_sound_right; exact Hw12.
 Qed.
 
-(** Simplification lemmas for BinUnion ***)
+(** ** Binary unions *)
 
 Theorem IN_BinUnion_l : forall x E E' : Ens, x ∈ E -> x ∈ E ∪ E'.
 Proof.
@@ -679,6 +690,8 @@ Qed.
 
 Theorem empty_union_empty : ∅ ∪ ∅ ≃ ∅.
 Proof. apply BinUnion_Vide_l. exact I. Qed.
+
+(** ** Function spaces *)
 
 Lemma iUnion_graph_mem_pi {A : Ens} {B : Ens -> Ens}
     (g : Ens -> Ens) (hg_sound : forall a a', a ≃ a' -> g a ≃ g a')

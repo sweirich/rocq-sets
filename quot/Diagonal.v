@@ -1,9 +1,7 @@
-(* lib/Diagonal.v
+(** * Diagonal.v — diagonal relations and partial identities.
 
-   General-purpose lemmas about *diagonal* relations over [ZFSet]: sets of
-   pairs all of the form ⟨v,v⟩.  These are pure [ZFSet] facts (no object
-   language), factored out of [Timbda.TimSTLC]; the semantics-specific
-   results connecting diagonality to a type interpretation live there. *)
+    General-purpose lemmas about _diagonal_ relations over [ZFSet]: sets
+    of pairs all of the form [⟨v,v⟩]. *)
 
 Require Import ZFSetFacts.
 Require Import ZFNotation.
@@ -65,7 +63,7 @@ Proof.
 Qed.
 
 (* ================================================================== *)
-(** * The diagonal constructor.
+(** * The diagonal constructor
 
     [diag S] is the identity relation on [S], i.e. the diagonal
     [{⟨a,a⟩ : a ∈ S}].  Only the universe-free facts are here; the
@@ -110,16 +108,15 @@ Proof.
 Qed.
 
 (* ================================================================== *)
-(** * Partial functions and partial identities.
+(** * Partial functions and partial identities
 
-    These are the set-theoretic ingredients of the [Timbda] type machinery:
     [pFun A B] is the partial functions from [A] to [B], and [pIdFun A] the
-    partial *identity* functions on [A]. *)
+    partial _identity_ functions on [A]. *)
 (* ================================================================== *)
 
 (** The partial functions from [A] to [B]: the single-valued
     ([isFunction]) subsets of the product [A × B]. *)
 
-(** The partial *identity* functions on [A]: the subsets of the diagonal
+(** The partial _identity_ functions on [A]: the subsets of the diagonal
     [diag A].  (A subset of the diagonal is automatically single-valued,
     so no separate [isFunction] side-condition is needed.) *)

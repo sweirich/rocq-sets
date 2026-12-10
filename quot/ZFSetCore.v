@@ -1,13 +1,13 @@
 (** * ZFSetCore.v — the quotient construction and the Ens-lifted interface.
 
-    This file is the *implementation* layer of the quotient set theory: it
+    This file is the _implementation_ layer of the quotient set theory: it
     is the only place that knows [ZFSet = quot Ens].  Everything here is
     either a definition of a ZFSet operation (lifted from [EnsDefs.v]) or a
-    lemma proved by *descending to the underlying [Ens] representation* —
+    lemma proved by _descending to the underlying [Ens] representation_ —
     the proofs use [quot_ind], [mk], [In_mk], [mk_eq], the [*_mk]
     computation rules, and the [EnsLib] / [EnsNat] / [Hierarchy] lemmas.
 
-    The *abstract* theory built on top of this interface — reasoning purely
+    The _abstract_ theory built on top of this interface — reasoning purely
     at the [ZFSet] level, never unfolding [mk] — lives in [ZFSetFacts.v].
     Downstream code should [Require Import ZFSets], the umbrella that
     re-exports both. *)
@@ -64,11 +64,11 @@ Require EnsNat.
 
 From Stdlib Require Import Setoid Morphisms.
 
-(** * Quotient-based set theory.
+(** * Quotient-based set theory
 
     [ZFSet] is the quotient of the sorted [Ens] (atoms, couples, sets) by
     extensional equality [EQ]; equality on [ZFSet] is Coq's Leibniz [=].
-    The sort of a value is read off through [IsAtom] / [IsPair] / [IsSet].  Each [Ens]-level
+    The sort of a value is read off through [IsNat] / [IsPair] / [IsSet].  Each [Ens]-level
     operation whose soundness lemma is in [EnsDefs.v] / [EnsLib.v] /
     [EnsNat.v] lifts to a [ZFSet]-level operation using [quot_map] /
     [quot_map2], and its lemmas are restated here on [ZFSet].
@@ -78,19 +78,34 @@ From Stdlib Require Import Setoid Morphisms.
     [ZFSet] using [constructive_indefinite_description]
     ([utils/axioms.v]). *)
 
+(** ** The quotient type
 
-(** ** The quotient type and helpers *)
+    The file is organised by operation: each section gives the definition of
+    an operation, its computation rule on representatives (the lemma named
+    [X_mk]), the instance saying that it produces a set, and then its laws.
 
+    Proofs in this file work on representatives: [quot_ind] (or one of the
+    [ZFSet_ind] principles) replaces a [ZFSet] by [mk e], the [X_mk] rules
+    push the operations inside [mk], and [In_mk] / [Inc_mk] / [mk_eq] turn
+    the goal into a statement about [Ens]. *)
+
+(** A [ZFSet] is an [Ens] up to extensional equality [EQ]. *)
 Definition ZFSet : Type := quot EQ.
+
+(** [mk e] is the [ZFSet] represented by [e]: its equivalence class. *)
 Definition mk (e : Ens) : ZFSet := to_quot e.
 
+(** Extensionally equal representatives give equal [ZFSet]s. *)
 Lemma mk_eq : forall x y : Ens, x ≃ y -> mk x = mk y.
 Proof. intros x y H; apply quot_ext; exact H. Qed.
 
+(** Conversely, two representatives of the same [ZFSet] are extensionally
+    equal. *)
 Lemma mk_inj : forall x y : Ens, mk x = mk y -> x ≃ y.
 Proof. intros x y H; apply quot_eq; exact H. Qed.
 
-
+(** Induction principles: to prove a property of all [ZFSet]s, prove it of
+    those of the form [mk x].  One, two and three variables. *)
 Lemma ZFSet_ind1 :
   forall P : ZFSet -> Prop,
   (forall x : Ens, P (mk x)) -> forall X, P X.
@@ -118,29 +133,38 @@ Proof.
   apply H.
 Qed.
 
-(** ** Choosing a representative of a [ZFSet].
+(** ** Choosing a representative
 
-    [repr X] picks some [Ens] with [mk (repr X) = X]; used to lift
-    [ZFSet -> ZFSet] arguments back down to [Ens -> Ens]. *)
+    [repr X] picks some [Ens] with [mk (repr X) = X].  It is what lets an
+    operation take a function argument [F : ZFSet -> ZFSet] ([iUnion], and
+    through it [Pi]): [liftF F] turns it into a function on representatives.
+    This is the one use of [constructive_indefinite_description]. *)
 
+(** Every [ZFSet] has a representative. *)
 Lemma repr_ex : forall X : ZFSet, exists e : Ens, to_quot e = X.
 Proof. intros X. pattern X; apply quot_ind. intros x. exists x. reflexivity. Qed.
 
+(** A chosen representative. *)
 Definition repr (X : ZFSet) : Ens := choose (repr_ex X).
 
+(** The chosen representative does represent [X]. *)
 Lemma repr_eq : forall X : ZFSet, to_quot (repr X) = X.
 Proof. intros X. exact (choose_spec (repr_ex X)). Qed.
 
+(** The same, stated with [mk]. *)
 Lemma mk_repr : forall X : ZFSet, mk (repr X) = X.
 Proof. exact repr_eq. Qed.
 
+(** Representatives of equal [ZFSet]s are extensionally equal. *)
 Lemma repr_sound : forall X Y : ZFSet, X = Y -> repr X ≃ repr Y.
 Proof.
   intros X Y H. apply quot_eq. rewrite !repr_eq. exact H.
 Qed.
 
+(** A function on [ZFSet]s, as a function on representatives. *)
 Definition liftF (F : ZFSet -> ZFSet) (e : Ens) : Ens := repr (F (mk e)).
 
+(** [liftF F] respects extensional equality, whatever [F] is. *)
 #[global] Instance liftF_Proper (F : ZFSet -> ZFSet) :
   Proper (EQ ==> EQ) (liftF F).
 Proof.
@@ -148,24 +172,13 @@ Proof.
   apply repr_sound. f_equal. apply quot_ext; exact H.
 Qed.
 
+(** ** Membership and inclusion
 
-(** ** Constants and operations lifted from [EnsDefs.v] *)
+    [IN] and [INC] are lifted by a double [quot_rec]; the inner instance
+    ([In_inner_Proper], [Inc_inner_Proper]) discharges the soundness
+    obligation of the outer one. *)
 
-Definition Empty    : ZFSet                  := mk ∅.
-Definition Omega    : ZFSet                  := mk ω.
-
-Definition Sing     : ZFSet -> ZFSet         := quot_map Sing.
-Definition Paire    : ZFSet -> ZFSet -> ZFSet := quot_map2 Paire.
-Definition Couple   : ZFSet -> ZFSet -> ZFSet := quot_map2 Couple.
-Definition Union    : ZFSet -> ZFSet         := quot_map Union.
-
-
-(** *** Membership and inclusion.
-
-    [IN] and [INC] are lifted by a double [quot_rec]; the inner
-    instance ([{IN,INC}_inner_Proper]) discharges the soundness
-    obligation of the outer [quot_rec]. *)
-
+(** Membership in a fixed [B] respects [EQ] in the member. *)
 #[global] Instance In_inner_Proper (B : ZFSet) :
   Proper (EQ ==> eq) (fun x : Ens => quot_rec (IN x) B).
 Proof.
@@ -178,10 +191,18 @@ Proof.
       [apply EQ_sym; assumption | assumption].
 Qed.
 
-(* Set membership *)
+(** Membership.  Notation: [x ∈ X]. *)
 Definition In (a B : ZFSet) : Prop :=
   quot_rec (fun x : Ens => quot_rec (IN x) B) a.
 
+(** Membership between representatives. *)
+Lemma In_mk : forall x y : Ens, In (mk x) (mk y) = (x ∈ y).
+Proof.
+  intros x y. unfold In, mk.
+  rewrite quot_rec_eq, quot_rec_eq. reflexivity.
+Qed.
+
+(** Inclusion in a fixed [B] respects [EQ] on the left. *)
 #[global] Instance Inc_inner_Proper (B : ZFSet) :
   Proper (EQ ==> eq) (fun x : Ens => quot_rec (INC x) B).
 Proof.
@@ -191,32 +212,27 @@ Proof.
   apply EnsLib.INC_Proper_left; exact Hx.
 Qed.
 
-Lemma In_mk : forall x y : Ens, In (mk x) (mk y) = (x ∈ y).
-Proof.
-  intros x y. unfold In, mk.
-  rewrite quot_rec_eq, quot_rec_eq. reflexivity.
-Qed.
-
-
-(* Set inclusion *)
+(** Inclusion.  Notation: [X ⊆ Y].  For a set [X] it means that every
+    member of [X] is a member of [Y] ([Inc_def]); a number or a couple is
+    included only in itself. *)
 Definition Inc (a B : ZFSet) : Prop :=
   quot_rec (fun x : Ens => quot_rec (INC x) B) a.
 
+(** Inclusion between representatives. *)
 Lemma Inc_mk : forall x y : Ens, Inc (mk x) (mk y) = (x ⊆ y).
 Proof.
   intros x y. unfold Inc, mk.
   rewrite quot_rec_eq, quot_rec_eq. reflexivity.
 Qed.
 
+(** ** The three kinds of values
 
-(** *** The three sorts of values.
+    A value is a natural number, a couple, or a set; the predicates lift the
+    [Ens]-level tests.  [IsSet] is a _class_, so that the premise [IsSet X]
+    of a lemma ([Inc_def], [Union_Sing], [Inc_IN_Power], …) is discharged by
+    instance resolution whenever [X] is built by a set-former. *)
 
-    A value is an atom (a numeral), a couple, or a set; the predicates lift
-    the [Ens]-level sort tests.  [IsSet] is a *class*, so that the sortedness
-    premises of the lemmas below ([Inc_def], [Union_Sing], [Inc_IN_Power], …)
-    are discharged by instance resolution whenever the set is built by a
-    set-former. *)
-
+(** The three [Ens]-level tests respect [EQ]. *)
 #[global] Instance is_set_Proper : Proper (EQ ==> eq) is_set.
 Proof. intros x y H. apply prop_ext. apply EnsLib.is_set_iff. exact H. Qed.
 
@@ -234,18 +250,26 @@ Proof.
   - apply EQ_is_pair with y; [ apply EQ_sym | ]; assumption.
 Qed.
 
+(** [IsSet X]: [X] is a set. *)
 Definition IsSet  (X : ZFSet) : Prop := quot_rec is_set X.
-Definition IsAtom (X : ZFSet) : Prop := quot_rec is_atom X.
+
+(** [IsNat X]: [X] is a natural number. *)
+Definition IsNat (X : ZFSet) : Prop := quot_rec is_atom X.
+
+(** [IsPair X]: [X] is a couple (an ordered pair). *)
 Definition IsPair (X : ZFSet) : Prop := quot_rec is_pair X.
 
 Existing Class IsSet.
 
+(** The kind of [mk e] is the kind of [e]. *)
 Lemma IsSet_mk  : forall e : Ens, IsSet (mk e) = is_set e.
 Proof. intro e. unfold IsSet, mk. rewrite quot_rec_eq. reflexivity. Qed.
 
-Lemma IsAtom_mk : forall e : Ens, IsAtom (mk e) = is_atom e.
-Proof. intro e. unfold IsAtom, mk. rewrite quot_rec_eq. reflexivity. Qed.
+(** Computation rule: [IsNat] on representatives. *)
+Lemma IsNat_mk : forall e : Ens, IsNat (mk e) = is_atom e.
+Proof. intro e. unfold IsNat, mk. rewrite quot_rec_eq. reflexivity. Qed.
 
+(** Computation rule: [IsPair] on representatives. *)
 Lemma IsPair_mk : forall e : Ens, IsPair (mk e) = is_pair e.
 Proof. intro e. unfold IsPair, mk. rewrite quot_rec_eq. reflexivity. Qed.
 
@@ -253,18 +277,18 @@ Proof. intro e. unfold IsPair, mk. rewrite quot_rec_eq. reflexivity. Qed.
 Lemma IsSet_repr : forall X : ZFSet, IsSet X -> is_set (repr X).
 Proof. intros X H. rewrite <- IsSet_mk. rewrite mk_repr. exact H. Qed.
 
-(** Every value is an atom, a couple, or a set. *)
-Lemma ZFSet_sorts : forall X : ZFSet, IsAtom X \/ IsPair X \/ IsSet X.
+(** Every value is a natural number, a couple, or a set. *)
+Lemma ZFSet_sorts : forall X : ZFSet, IsNat X \/ IsPair X \/ IsSet X.
 Proof.
   intro X. pattern X; apply quot_ind. intros e.
-  rewrite IsAtom_mk, IsPair_mk, IsSet_mk.
+  rewrite IsNat_mk, IsPair_mk, IsSet_mk.
   destruct e; [ left | right; left | right; right ]; exact I.
 Qed.
 
-(** The sorts are exclusive. *)
-Lemma IsAtom_not_IsSet : forall X : ZFSet, IsAtom X -> ~ IsSet X.
+(** The kinds are exclusive. *)
+Lemma IsNat_not_IsSet : forall X : ZFSet, IsNat X -> ~ IsSet X.
 Proof.
-  intro X. pattern X; apply quot_ind. intros e. rewrite IsAtom_mk, IsSet_mk.
+  intro X. pattern X; apply quot_ind. intros e. rewrite IsNat_mk, IsSet_mk.
   destruct e; simpl; tauto.
 Qed.
 
@@ -274,9 +298,9 @@ Proof.
   destruct e; simpl; tauto.
 Qed.
 
-Lemma IsAtom_not_IsPair : forall X : ZFSet, IsAtom X -> ~ IsPair X.
+Lemma IsNat_not_IsPair : forall X : ZFSet, IsNat X -> ~ IsPair X.
 Proof.
-  intro X. pattern X; apply quot_ind. intros e. rewrite IsAtom_mk, IsPair_mk.
+  intro X. pattern X; apply quot_ind. intros e. rewrite IsNat_mk, IsPair_mk.
   destruct e; simpl; tauto.
 Qed.
 
@@ -287,13 +311,12 @@ Proof.
   rewrite In_mk, IsSet_mk. apply IN_is_set.
 Qed.
 
-(** *** Equality is extensional.
+(** ** Inclusion and extensionality *)
 
-    [Inc_def] reads an inclusion off the members; its [<-] direction needs
-    the left side to be a set (an atom or couple is included only in itself).
-    The premise is a class argument, so [apply Inc_def] / [rewrite Inc_def]
-    discharge it by instance resolution on any set-former. *)
-
+(** [Inc_def] reads an inclusion off the members; its [<-] direction needs
+    the left side to be a set (a number or couple is included only in
+    itself).  The premise is a class argument, so [rewrite Inc_def]
+    discharges it by instance resolution on any set-former. *)
 Lemma Inc_def (A B : ZFSet) (H : IsSet A) :
   Inc A B <-> (forall x, In x A -> In x B).
 Proof.
@@ -323,6 +346,8 @@ Proof.
   rewrite Inc_mk in HI. rewrite !In_mk. exact (INC_elim _ _ HI ex).
 Qed.
 
+(** [inc_def] proves [A ⊆ B] member-wise: it applies [Inc_intro], finds
+    [IsSet A] by instance resolution, and leaves [forall x, x ∈ A -> x ∈ B]. *)
 Ltac inc_def := apply Inc_intro; [ typeclasses eauto | ].
 
 (** Turn an inclusion hypothesis into its member-wise form. *)
@@ -337,7 +362,24 @@ Proof.
   rewrite Inc_mk, !In_mk. intros HI Hx. exact (INC_elim _ _ HI ex Hx).
 Qed.
 
-(** Something included in a set is a set (an atom or couple is included only
+(** Inclusion is reflexive and transitive. *)
+Lemma Inc_refl : forall X : ZFSet, Inc X X.
+Proof.
+  intros X. pattern X; apply quot_ind. intros e.
+  rewrite Inc_mk. apply INC_refl.
+Qed.
+
+Lemma Inc_tran :
+  forall X Y Z : ZFSet, Inc X Y -> Inc Y Z -> Inc X Z.
+Proof.
+  intros X Y Z.
+  pattern X; apply quot_ind. intros eX.
+  pattern Y; apply quot_ind. intros eY.
+  pattern Z; apply quot_ind. intros eZ.
+  rewrite !Inc_mk. apply INC_tran.
+Qed.
+
+(** Something included in a set is a set (a number or couple is included only
     in itself). *)
 Lemma Inc_IsSet : forall X Y : ZFSet, Inc X Y -> IsSet Y -> IsSet X.
 Proof.
@@ -361,7 +403,8 @@ Proof.
   intros X Y HY HI z Hz. apply HY. apply In_IsSet with z. exact (Inc_IN _ _ _ HI Hz).
 Qed.
 
-(** Extensionality needs no sortedness premise: inclusion is kind-aware. *)
+(** Extensionality: values that include each other are equal.  No kind
+    premise is needed, since inclusion is kind-aware. *)
 Lemma set_ext : forall X Y, Inc X Y -> Inc Y X -> X = Y.
 Proof.
   apply (ZFSet_ind2 (fun X Y => Inc X Y -> Inc Y X -> X = Y)). intros eX eY H1 H2.
@@ -377,138 +420,51 @@ Proof.
   - apply (Inc_intro Y X HY). intros z Hz. apply H; exact Hz.
 Qed.
 
+(** ** The empty set *)
 
-(** *** Comprehension. *)
+(** The empty set.  Notation: [∅]. *)
+Definition Empty    : ZFSet                  := mk ∅.
 
-Lemma Comp_mk_Proper (P : ZFSet -> Prop) :
-  Proper (EQ ==> EQ) (fun e => ⦃ x ∈ e | P (mk x) ⦄).
+(** [Empty] is a set. *)
+#[global] Instance IsSet_Empty : IsSet Empty.
+Proof. unfold Empty. rewrite IsSet_mk. exact I. Qed.
+
+(** The empty set has no members. *)
+Lemma not_In_Empty : forall X : ZFSet, ~ In X Empty.
 Proof.
-  intros e e' H.
-  apply EnsLib.Comp_sound_left; [|exact H].
-  intros w1 w2 Pw Heq.
-  assert (mk w1 = mk w2) as Hmk by (apply quot_ext; exact Heq).
-  rewrite <- Hmk. exact Pw.
+  intros X. pattern X; apply quot_ind. intros e Hin.
+  change Empty with (mk ∅) in Hin.
+  rewrite In_mk in Hin.
+  elim (Vide_est_vide _ Hin).
 Qed.
 
-Definition Comp (E : ZFSet) (P : ZFSet -> Prop) : ZFSet :=
-  quot_rec (fun e => mk (⦃ x ∈ e | P (mk x) ⦄))
-    (p := fun e e' H => quot_ext _ _ (Comp_mk_Proper P e e' H)) E.
-
-(** Comprehension helpers: introduction, elimination, and inclusion.
-    Predicates [P : ZFSet -> Prop] are automatically sound under [=]
-    on [ZFSet], so the Ens-level soundness side condition collapses. *)
-
-Lemma Comp_mk : forall (e : Ens) (P : ZFSet -> Prop),
-  Comp (mk e) P = mk ⦃ x ∈ e | P (mk x) ⦄.
-Proof. intros e P. unfold Comp, mk. rewrite quot_rec_eq. reflexivity. Qed.
-
-(* Predicates [P : ZFSet -> Prop] composed with [mk] are sound under
-   [EQ] on [Ens] because [EQ w1 w2] implies [mk w1 = mk w2]. *)
-Local Lemma Comp_pred_sound (P : ZFSet -> Prop) :
-  forall w1 w2 : Ens, P (mk w1) -> EQ w1 w2 -> P (mk w2).
+(** It is the only _set_ without members.  (Numbers and couples have no
+    members either.) *)
+Lemma all_empty_eq_Empty :
+  forall (X : ZFSet) (H : IsSet X), (forall Y : ZFSet, ~ In Y X) -> X = Empty.
 Proof.
-  intros w1 w2 Pw1 Hw12.
-  rewrite <- (mk_eq _ _ Hw12). exact Pw1.
+  intros X. pattern X; apply quot_ind. intros eX Hs HX.
+  rewrite IsSet_mk in Hs.
+  change Empty with (mk ∅). apply mk_eq.
+  apply tout_vide_est_Vide; [ exact Hs | ]. intros eY HY.
+  exfalso. apply (HX (mk eY)). rewrite In_mk. exact HY.
 Qed.
 
-Lemma In_Comp_P : forall (E : ZFSet) (P : ZFSet -> Prop) (x : ZFSet),
-  In x (Comp E P) -> P x.
-Proof.
-  intros E P x.
-  pattern E; apply quot_ind; intros eE.
-  pattern x; apply quot_ind; intros ex.
-  rewrite Comp_mk. unfold mk; rewrite In_mk; intro H.
-  exact (IN_Comp_P eE ex (fun y => P (mk y)) (Comp_pred_sound P) H).
-Qed.
+(** ** Singletons and unordered pairs *)
 
-Lemma In_P_Comp : forall (E : ZFSet) (P : ZFSet -> Prop) (x : ZFSet),
-  In x E -> P x -> In x (Comp E P).
-Proof.
-  intros E P x.
-  pattern E; apply quot_ind; intros eE.
-  pattern x; apply quot_ind; intros ex.
-  rewrite Comp_mk. unfold mk; rewrite !In_mk; intros HxE HPx.
-  exact (IN_P_Comp eE ex (fun y => P (mk y))
-           (Comp_pred_sound P) HxE HPx).
-Qed.
+(** [Sing a] is the set whose only member is [a].  Notation: [{| a |}]. *)
+Definition Sing     : ZFSet -> ZFSet         := quot_map Sing.
 
+(** [Paire a b] is the set whose members are [a] and [b].  Notation:
+    [{| a ; b |}]. *)
+Definition Paire    : ZFSet -> ZFSet -> ZFSet := quot_map2 Paire.
 
-(** [Inter E] is the intersection of all members of [E]. Defined
-    ZF-style via comprehension over [⋃ E], so that the (membership
-    on ZFSet is Leibniz) predicate carries no soundness obligation.
-    Matches zfc's [Inter'] (extensionally equal to its primitive
-    [Inter]). When [E] is empty, [Inter E] is [Empty] under this
-    definition (rather than a proper class). *)
-Definition Inter (E : ZFSet) : ZFSet :=
-  Comp (Union E) (fun x => forall a : ZFSet, In a E -> In x a).
-
-
-(** *** Indexed union, dependent product. *)
-
-#[global] Instance iUnion_liftF_Proper (F : ZFSet -> ZFSet) :
-  Proper (EQ ==> EQ) (fun e => x ← e ;; liftF F x).
-Proof.
-  intros e e' H. apply (EnsLib.iUnion_Proper _ _ H).
-  intros u v Huv. apply liftF_Proper; exact Huv.
-Qed.
-
-Definition iUnion (E : ZFSet) (F : ZFSet -> ZFSet) : ZFSet :=
-  quot_map (fun e => x ← e ;; liftF F x) E.
-
-Definition Power : ZFSet -> ZFSet := quot_map Power.
-Definition Prod  : ZFSet -> ZFSet -> ZFSet := quot_map2 Prod.
-
-
-
-(** *** Werner-pair projections.
-
-    [pfst]/[psnd] are the irreducible lifted primitives, and live here.
-    Everything derived from them — the discriminators [is_subsingleton] /
-    [is_nonempty], the pattern unions [iUnion_pat] / [iUnion_pat3], the triple
-    projections [proj1]/[proj2]/[proj3], the relational [dom]/[rng]/[image] and
-    [applyFun] — is in [zf/quot/ZFDefs.v]. *)
-
-Definition pfst : ZFSet -> ZFSet := quot_map EnsDefs.pfst.
-Definition psnd : ZFSet -> ZFSet := quot_map EnsDefs.psnd.
-
-
-(** *** Naturals (from [EnsNat.v]). *)
-
-Definition natZ (n : nat) : ZFSet := mk (EnsDefs.natZ n).
-Definition natZAdd : ZFSet -> ZFSet -> ZFSet := quot_map2 EnsNat.natZAdd.
-Definition natZSucc : ZFSet -> ZFSet         := quot_map EnsNat.natZSucc.
-Definition natZPred : ZFSet -> ZFSet         := quot_map EnsNat.natZPred.
-
-(** [natZto] decodes a [ZFSet] back to a Rocq [nat], lifting
-    [EnsNat.natOfEns] through the quotient (no choice needed).  It is total
-    and agrees with the intended value on the numerals ([natZto_natZ]). *)
-#[local] Instance natOfEns_Proper : Proper (EQ ==> eq) EnsNat.natOfEns.
-Proof. intros a a' H. exact (EnsNat.natOfEns_sound a a' H). Qed.
-
-Definition natZto : ZFSet -> nat := quot_rec EnsNat.natOfEns.
-
-Lemma natZto_natZ : forall k, natZto (natZ k) = k.
-Proof. intro k. unfold natZto, natZ, mk. rewrite quot_rec_eq. reflexivity. Qed.
-
-
-(** ** Computation rules for the lifted operations. *)
-
-Lemma Union_mk    e   : Union (mk e)        = mk (⋃ e).
-Proof. apply quot_map_eq. Qed.
-
+(** Computation rules. *)
 Lemma Sing_mk     e   : Sing (mk e)         = mk {| e |}.
 Proof. apply quot_map_eq. Qed.
 
-Lemma natZSucc_mk e   : natZSucc (mk e)     = mk (EnsNat.natZSucc e).
-Proof. apply quot_map_eq. Qed.
-
-Lemma natZPred_mk e   : natZPred (mk e)     = mk (EnsNat.natZPred e).
-Proof. apply quot_map_eq. Qed.
-
+(** Computation rule: [Paire] on representatives. *)
 Lemma Paire_mk    e f : Paire (mk e) (mk f) = mk {| e ; f |}.
-Proof. apply quot_map2_eq. Qed.
-
-Lemma Couple_mk   e f : Couple (mk e) (mk f) = mk ⟨ e , f ⟩.
 Proof. apply quot_map2_eq. Qed.
 
 (** A singleton is the pair of its element with itself. *)
@@ -517,27 +473,18 @@ Proof.
   intro X. pattern X; apply quot_ind. intro e. rewrite Sing_mk, Paire_mk. reflexivity.
 Qed.
 
-Lemma pfst_mk     e   : pfst (mk e) = mk (EnsDefs.pfst e).
-Proof. apply quot_map_eq. Qed.
+(** Both are sets. *)
+#[global] Instance IsSet_Sing : forall X : ZFSet, IsSet (Sing X).
+Proof. intro X. pattern X; apply quot_ind. intro e. rewrite Sing_mk, IsSet_mk. exact I. Qed.
 
-Lemma psnd_mk     e   : psnd (mk e) = mk (EnsDefs.psnd e).
-Proof. apply quot_map_eq. Qed.
+(** [Paire] always produces a set. *)
+#[global] Instance IsSet_Paire : forall X Y : ZFSet, IsSet (Paire X Y).
+Proof.
+  apply (ZFSet_ind2 (fun X Y => IsSet (Paire X Y))). intros ex ey.
+  rewrite Paire_mk, IsSet_mk. exact I.
+Qed.
 
-
-Lemma Power_mk e : Power (mk e) = mk (Axioms.Power e).
-Proof. apply quot_map_eq. Qed.
-
-Lemma Prod_mk  e f : Prod (mk e) (mk f) = mk (Cartesian.Prod e f).
-Proof. apply quot_map2_eq. Qed.
-
-Lemma natZAdd_mk  e f : natZAdd (mk e) (mk f) = mk (EnsNat.natZAdd e f).
-Proof. apply quot_map2_eq. Qed.
-
-
-(** ** Lifted lemmas. *)
-
-(** *** Membership-introduction lemmas (from [Sets.v] / [Axioms.v]). *)
-
+(** The members of a singleton: introduction and elimination. *)
 Lemma IN_Sing : forall x : ZFSet, In x (Sing x).
 Proof.
   intro x. pattern x; apply quot_ind. intros e.
@@ -555,6 +502,47 @@ Proof.
   intro H. apply mk_eq, IN_Sing_EQ; exact H.
 Qed.
 
+(** [Sing] is injective. *)
+Lemma Sing_inj : forall a b : ZFSet, Sing a = Sing b -> a = b.
+Proof.
+  intros a b. pattern a; apply quot_ind. intros ea.
+  pattern b; apply quot_ind. intros eb.
+  rewrite !Sing_mk. intros H. apply mk_inj in H.
+  apply mk_eq, EQ_Sing_EQ. exact H.
+Qed.
+
+(** A singleton is not empty. *)
+Lemma Sing_neq_Empty : forall a : ZFSet, Sing a <> Empty.
+Proof.
+  intros a. pattern a; apply quot_ind. intros ea.
+  rewrite Sing_mk. unfold Empty.
+  intro H. apply mk_inj in H. elim (not_EQ_Sing_Vide _ H).
+Qed.
+
+Lemma Empty_neq_Sing : forall a : ZFSet, Empty <> Sing a.
+Proof.
+  intros a H. apply (Sing_neq_Empty a). symmetry. exact H.
+Qed.
+
+(** A singleton of a member is a subset. *)
+Lemma Sing_Inc_IN X Y:
+  In X Y ->  Inc (Sing X) Y.
+Proof.
+  intro h. inc_def. intros x XIn.
+  apply IN_Sing_EQ in XIn. subst. auto.
+Qed.
+
+(** A singleton inclusion is just a membership: the [Inc]-level
+    characterization of [Sing], so [⊆] goals with a singleton source
+    reduce to a single membership without introducing the element. *)
+Lemma Sing_Inc X Y : Inc (Sing X) Y <-> In X Y.
+Proof.
+  split.
+  - intro h. exact (Inc_IN _ _ _ h (IN_Sing X)).
+  - apply Sing_Inc_IN.
+Qed.
+
+(** The members of an unordered pair: introduction and elimination. *)
 Lemma IN_Paire_left  : forall a b : ZFSet, In a (Paire a b).
 Proof.
   intros a b. pattern a; apply quot_ind. intros ea.
@@ -583,9 +571,23 @@ Proof.
     [left | right]; apply mk_eq; assumption.
 Qed.
 
+(** ** Unions *)
 
-(** *** Union laws (from [Axioms.v] and [EnsLib.v]). *)
+(** [Union E] is the union of the members of [E].  Notation: [⋃ E]. *)
+Definition Union    : ZFSet -> ZFSet         := quot_map Union.
 
+(** Computation rule: [Union] on representatives. *)
+Lemma Union_mk    e   : Union (mk e)        = mk (⋃ e).
+Proof. apply quot_map_eq. Qed.
+
+(** [Union] always produces a set. *)
+#[global] Instance IsSet_Union : forall X : ZFSet, IsSet (Union X).
+Proof.
+  intro X. pattern X; apply quot_ind. intro e. rewrite Union_mk, IsSet_mk.
+  apply Union_is_set.
+Qed.
+
+(** Introduction: a member of a member of [E] is in [⋃ E]. *)
 Lemma IN_Union :
   forall E Y X : ZFSet, In Y E -> In X Y -> In X (Union E).
 Proof.
@@ -597,6 +599,7 @@ Proof.
   apply IN_Union.
 Qed.
 
+(** A set in [E] is a subset of [⋃ E]. *)
 Lemma IN_Inc_Union :
   forall (E Y : ZFSet) (H : IsSet Y), In Y E -> Inc Y (Union E).
 Proof.
@@ -605,6 +608,7 @@ Proof.
   apply IN_INC_Union.
 Qed.
 
+(** Elimination: a member of [⋃ E] is in some member of [E]. *)
 Lemma Union_IN :
   forall E X : ZFSet,
   In X (Union E) -> exists Y : ZFSet, In Y E /\ In X Y.
@@ -617,6 +621,7 @@ Proof.
   exists (mk eY). unfold mk; rewrite !In_mk. split; assumption.
 Qed.
 
+(** Union is monotone. *)
 Lemma Union_mon :
   forall E E' : ZFSet, Inc E E' -> Inc (Union E) (Union E').
 Proof.
@@ -626,6 +631,7 @@ Proof.
   rewrite !Union_mk, !Inc_mk. apply Union_mon.
 Qed.
 
+(** The union of a singleton is its member, when that member is a set. *)
 Lemma Union_Sing : forall (E : ZFSet) (H : IsSet E), Union (Sing E) = E.
 Proof.
   intro E. pattern E; apply quot_ind. intros e H.
@@ -633,15 +639,135 @@ Proof.
   apply mk_eq, EnsLib.Union_Sing. exact H.
 Qed.
 
+(** ** Separation *)
 
+(** Separation on representatives respects [EQ]. *)
+Lemma Comp_mk_Proper (P : ZFSet -> Prop) :
+  Proper (EQ ==> EQ) (fun e => ⦃ x ∈ e | P (mk x) ⦄).
+Proof.
+  intros e e' H.
+  apply EnsLib.Comp_sound_left; [|exact H].
+  intros w1 w2 Pw Heq.
+  assert (mk w1 = mk w2) as Hmk by (apply quot_ext; exact Heq).
+  rewrite <- Hmk. exact Pw.
+Qed.
 
-(** *** Indexed union laws (from [EnsLib.v]).
+(** [Comp E P] is the set of the members of [E] that satisfy [P].
+    Notation: [⦃ x ∈ E | P x ⦄].  The predicate may be any Rocq
+    proposition: a predicate on [ZFSet] respects equality automatically, so
+    there is no soundness side condition. *)
+Definition Comp (E : ZFSet) (P : ZFSet -> Prop) : ZFSet :=
+  quot_rec (fun e => mk (⦃ x ∈ e | P (mk x) ⦄))
+    (p := fun e e' H => quot_ext _ _ (Comp_mk_Proper P e e' H)) E.
 
-    The [iUnion] introduction / elimination and equational laws are
-    stated; the proofs of the equational laws depend on
-    [EnsLib.iUnion_Sing_l] / [EnsLib.iUnion_Sing_r] / [EnsLib.iUnion_assoc] in [EnsLib.v]
-    which are themselves still admitted there. *)
+(** Computation rule: [Comp] on representatives. *)
+Lemma Comp_mk : forall (e : Ens) (P : ZFSet -> Prop),
+  Comp (mk e) P = mk ⦃ x ∈ e | P (mk x) ⦄.
+Proof. intros e P. unfold Comp, mk. rewrite quot_rec_eq. reflexivity. Qed.
 
+(** Predicates [P : ZFSet -> Prop] composed with [mk] are sound under
+    [EQ] on [Ens] because [EQ w1 w2] implies [mk w1 = mk w2]. *)
+Local Lemma Comp_pred_sound (P : ZFSet -> Prop) :
+  forall w1 w2 : Ens, P (mk w1) -> EQ w1 w2 -> P (mk w2).
+Proof.
+  intros w1 w2 Pw1 Hw12.
+  rewrite <- (mk_eq _ _ Hw12). exact Pw1.
+Qed.
+
+(** [Comp] always produces a set. *)
+#[global] Instance IsSet_Comp : forall (E : ZFSet) (P : ZFSet -> Prop), IsSet (Comp E P).
+Proof.
+  intros E P. pattern E; apply quot_ind. intro e. rewrite Comp_mk, IsSet_mk.
+  apply Comp_is_set.
+Qed.
+
+(** Elimination: a member of the separation satisfies [P].  (That it is a
+    member of [E] follows from [Comp_Inc].) *)
+Lemma In_Comp_P : forall (E : ZFSet) (P : ZFSet -> Prop) (x : ZFSet),
+  In x (Comp E P) -> P x.
+Proof.
+  intros E P x.
+  pattern E; apply quot_ind; intros eE.
+  pattern x; apply quot_ind; intros ex.
+  rewrite Comp_mk. unfold mk; rewrite In_mk; intro H.
+  exact (IN_Comp_P eE ex (fun y => P (mk y)) (Comp_pred_sound P) H).
+Qed.
+
+(** Introduction. *)
+Lemma In_P_Comp : forall (E : ZFSet) (P : ZFSet -> Prop) (x : ZFSet),
+  In x E -> P x -> In x (Comp E P).
+Proof.
+  intros E P x.
+  pattern E; apply quot_ind; intros eE.
+  pattern x; apply quot_ind; intros ex.
+  rewrite Comp_mk. unfold mk; rewrite !In_mk; intros HxE HPx.
+  exact (IN_P_Comp eE ex (fun y => P (mk y))
+           (Comp_pred_sound P) HxE HPx).
+Qed.
+
+(** A separation is a subset of the set it is taken from. *)
+Lemma Comp_Inc :
+  forall (E : ZFSet) (P : ZFSet -> Prop), Inc (Comp E P) E.
+Proof.
+  intros E P. pattern E; apply quot_ind. intros eE.
+  rewrite Comp_mk, Inc_mk. apply Comp_INC.
+Qed.
+
+(** ** Intersections *)
+
+(** [Inter E] is the intersection of the members of [E].  Notation:
+    [⋂ E].  It is defined by separation from [⋃ E], so the intersection of
+    the empty family is [∅] (not the class of all sets). *)
+Definition Inter (E : ZFSet) : ZFSet :=
+  Comp (Union E) (fun x => forall a : ZFSet, In a E -> In x a).
+
+(** [Inter] always produces a set. *)
+#[global] Instance IsSet_Inter : forall E : ZFSet, IsSet (Inter E).
+Proof. intro E. unfold Inter. apply IsSet_Comp. Qed.
+
+(** Elimination: a member of [⋂ E] is in every member of [E]. *)
+Lemma IN_Inter_all :
+  forall E X : ZFSet,
+  In X (Inter E) -> forall A : ZFSet, In A E -> In X A.
+Proof.
+  intros E X HX.
+  apply (In_Comp_P (Union E)
+           (fun x => forall a : ZFSet, In a E -> In x a) X HX).
+Qed.
+
+(** Introduction, for a nonempty [E]. *)
+Lemma all_IN_Inter :
+  forall E X Y : ZFSet,
+  In Y E ->
+  (forall A : ZFSet, In A E -> In X A) ->
+  In X (Inter E).
+Proof.
+  intros E X Y HY HX. apply In_P_Comp.
+  - apply IN_Union with Y; [exact HY | apply HX; exact HY].
+  - exact HX.
+Qed.
+
+(** The intersection is a subset of the union. *)
+Lemma Inter_Inc_Union : forall E : ZFSet, Inc (Inter E) (Union E).
+Proof. intros E. apply Comp_Inc. Qed.
+
+(** ** Replacement: indexed unions *)
+
+(** The [Ens]-level indexed union of a lifted family respects [EQ]. *)
+#[global] Instance iUnion_liftF_Proper (F : ZFSet -> ZFSet) :
+  Proper (EQ ==> EQ) (fun e => x ← e ;; liftF F x).
+Proof.
+  intros e e' H. apply (EnsLib.iUnion_Proper _ _ H).
+  intros u v Huv. apply liftF_Proper; exact Huv.
+Qed.
+
+(** [iUnion E F] is the union of the sets [F x], for [x] in [E].
+    Notation: [x ← E ;; F x].  The family [F] is any Rocq function; this is
+    the library's form of the replacement axiom. *)
+Definition iUnion (E : ZFSet) (F : ZFSet -> ZFSet) : ZFSet :=
+  quot_map (fun e => x ← e ;; liftF F x) E.
+
+(** Computation rule: [iUnion] on representatives. *)
 Lemma iUnion_mk (e0 : Ens) (F : ZFSet -> ZFSet) :
   iUnion (mk e0) F = mk (EnsDefs.iUnion e0 (liftF F)).
 Proof.
@@ -649,38 +775,7 @@ Proof.
   exact (quot_map_eq (fun e1 => EnsDefs.iUnion e1 (liftF F)) e0).
 Qed.
 
-(** ** Sortedness instances: every set-former yields a set. *)
-
-#[global] Instance IsSet_Empty : IsSet Empty.
-Proof. unfold Empty. rewrite IsSet_mk. exact I. Qed.
-
-#[global] Instance IsSet_Omega : IsSet Omega.
-Proof. unfold Omega. rewrite IsSet_mk. exact I. Qed.
-
-#[global] Instance IsSet_Sing : forall X : ZFSet, IsSet (Sing X).
-Proof. intro X. pattern X; apply quot_ind. intro e. rewrite Sing_mk, IsSet_mk. exact I. Qed.
-
-#[global] Instance IsSet_Paire : forall X Y : ZFSet, IsSet (Paire X Y).
-Proof.
-  apply (ZFSet_ind2 (fun X Y => IsSet (Paire X Y))). intros ex ey.
-  rewrite Paire_mk, IsSet_mk. exact I.
-Qed.
-
-#[global] Instance IsSet_Union : forall X : ZFSet, IsSet (Union X).
-Proof.
-  intro X. pattern X; apply quot_ind. intro e. rewrite Union_mk, IsSet_mk.
-  apply Union_is_set.
-Qed.
-
-#[global] Instance IsSet_Comp : forall (E : ZFSet) (P : ZFSet -> Prop), IsSet (Comp E P).
-Proof.
-  intros E P. pattern E; apply quot_ind. intro e. rewrite Comp_mk, IsSet_mk.
-  apply Comp_is_set.
-Qed.
-
-#[global] Instance IsSet_Inter : forall E : ZFSet, IsSet (Inter E).
-Proof. intro E. unfold Inter. apply IsSet_Comp. Qed.
-
+(** [iUnion] always produces a set. *)
 #[global] Instance IsSet_iUnion : forall (E : ZFSet) (F : ZFSet -> ZFSet), IsSet (iUnion E F).
 Proof.
   intros E F. pattern E; apply quot_ind. intro e. rewrite iUnion_mk, IsSet_mk.
@@ -695,19 +790,57 @@ Proof.
   destruct e as [n | a b | A f]; [ apply EQ_refl | apply EQ_refl | exfalso; apply H; exact I ].
 Qed.
 
-#[global] Instance IsSet_Power : forall X : ZFSet, IsSet (Power X).
+(** Introduction and elimination. *)
+Lemma IN_iUnion :
+  forall (E : ZFSet) (F : ZFSet -> ZFSet) (y x : ZFSet),
+  In y E -> In x (F y) -> In x (iUnion E F).
 Proof.
-  intro X. pattern X; apply quot_ind. intro e. rewrite Power_mk, IsSet_mk.
-  apply Power_is_set.
+  intros E F y x.
+  pattern E; apply quot_ind. intros eE.
+  pattern y; apply quot_ind. intros ey.
+  pattern x; apply quot_ind. intros ex.
+  cbv beta. intros HyE HxFy.
+  rewrite iUnion_mk, In_mk.
+  apply EnsLib.IN_iUnion with (y := ey).
+  - intros u v Huv. apply liftF_Proper; exact Huv.
+  - rewrite In_mk in HyE. exact HyE.
+  - assert (HF : mk (liftF F ey) = F (mk ey))
+      by (unfold liftF; apply mk_repr).
+    rewrite <- In_mk, HF. exact HxFy.
 Qed.
 
-#[global] Instance IsSet_Prod : forall X Y : ZFSet, IsSet (Prod X Y).
+Lemma iUnion_IN :
+  forall (E : ZFSet) (F : ZFSet -> ZFSet) (x : ZFSet),
+  In x (iUnion E F) ->
+  exists y : ZFSet, In y E /\ In x (F y).
 Proof.
-  apply (ZFSet_ind2 (fun X Y => IsSet (Prod X Y))). intros ex ey.
-  rewrite Prod_mk, IsSet_mk. apply Prod_is_set.
+  intros E F x.
+  pattern E; apply quot_ind. intros eE.
+  pattern x; apply quot_ind. intros ex.
+  cbv beta. rewrite iUnion_mk. rewrite In_mk.
+  intro H.
+  destruct (EnsLib.iUnion_IN _ _ _ H) as [ey [HyE Hex]].
+  exists (mk ey). split.
+  - rewrite In_mk. exact HyE.
+  - assert (HF : F (mk ey) = mk (liftF F ey))
+      by (unfold liftF; symmetry; apply mk_repr).
+    rewrite HF. rewrite In_mk. exact Hex.
 Qed.
 
+(** Subset rule for [iUnion]: a union is included in [T] exactly when
+    every [F x] is.  This is the [Inc]-level counterpart of [iUnion_IN],
+    letting one prove [⊆] goals over a union without unfolding to
+    pointwise membership. *)
+Lemma iUnion_Inc :
+  forall (E : ZFSet) (F : ZFSet -> ZFSet) (T : ZFSet),
+  (forall y, In y E -> Inc (F y) T) -> Inc (iUnion E F) T.
+Proof.
+  intros E F T h. inc_def. intros x xIn.
+  apply iUnion_IN in xIn. destruct xIn as [y [yIn xFy]].
+  exact (Inc_IN _ _ _ (h y yIn) xFy).
+Qed.
 
+(** The union over the empty set is empty. *)
 Lemma iUnion_Vide :
   forall F : ZFSet -> ZFSet, iUnion Empty F = Empty.
 Proof.
@@ -715,6 +848,9 @@ Proof.
   apply mk_eq, EnsLib.iUnion_Vide.
 Qed.
 
+(** The monad laws: [Sing] is a right and left unit, and nested unions
+    reassociate.  The unit laws need the result to be a set, because an
+    indexed union always is one. *)
 Lemma iUnion_Sing_r :
   forall (E : ZFSet) (H : IsSet E), iUnion E (fun x => Sing x) = E.
 Proof.
@@ -776,58 +912,23 @@ Proof.
       * symmetry. unfold liftF. apply mk_repr.
 Qed.
 
-Lemma IN_iUnion :
-  forall (E : ZFSet) (F : ZFSet -> ZFSet) (y x : ZFSet),
-  In y E -> In x (F y) -> In x (iUnion E F).
+(** ** Power sets *)
+
+(** [Power E] is the set of the subsets of [E]. *)
+Definition Power : ZFSet -> ZFSet := quot_map Power.
+
+(** Computation rule: [Power] on representatives. *)
+Lemma Power_mk e : Power (mk e) = mk (Axioms.Power e).
+Proof. apply quot_map_eq. Qed.
+
+(** [Power] always produces a set. *)
+#[global] Instance IsSet_Power : forall X : ZFSet, IsSet (Power X).
 Proof.
-  intros E F y x.
-  pattern E; apply quot_ind. intros eE.
-  pattern y; apply quot_ind. intros ey.
-  pattern x; apply quot_ind. intros ex.
-  cbv beta. intros HyE HxFy.
-  rewrite iUnion_mk, In_mk.
-  apply EnsLib.IN_iUnion with (y := ey).
-  - intros u v Huv. apply liftF_Proper; exact Huv.
-  - rewrite In_mk in HyE. exact HyE.
-  - assert (HF : mk (liftF F ey) = F (mk ey))
-      by (unfold liftF; apply mk_repr).
-    rewrite <- In_mk, HF. exact HxFy.
+  intro X. pattern X; apply quot_ind. intro e. rewrite Power_mk, IsSet_mk.
+  apply Power_is_set.
 Qed.
 
-Lemma iUnion_IN :
-  forall (E : ZFSet) (F : ZFSet -> ZFSet) (x : ZFSet),
-  In x (iUnion E F) ->
-  exists y : ZFSet, In y E /\ In x (F y).
-Proof.
-  intros E F x.
-  pattern E; apply quot_ind. intros eE.
-  pattern x; apply quot_ind. intros ex.
-  cbv beta. rewrite iUnion_mk. rewrite In_mk.
-  intro H.
-  destruct (EnsLib.iUnion_IN _ _ _ H) as [ey [HyE Hex]].
-  exists (mk ey). split.
-  - rewrite In_mk. exact HyE.
-  - assert (HF : F (mk ey) = mk (liftF F ey))
-      by (unfold liftF; symmetry; apply mk_repr).
-    rewrite HF. rewrite In_mk. exact Hex.
-Qed.
-
-(** Subset rule for [iUnion]: a union is included in [T] exactly when
-    every [F x] is.  This is the [Inc]-level counterpart of [iUnion_IN],
-    letting one prove [⊆] goals over a union without unfolding to
-    pointwise membership. *)
-Lemma iUnion_Inc :
-  forall (E : ZFSet) (F : ZFSet -> ZFSet) (T : ZFSet),
-  (forall y, In y E -> Inc (F y) T) -> Inc (iUnion E F) T.
-Proof.
-  intros E F T h. inc_def. intros x xIn.
-  apply iUnion_IN in xIn. destruct xIn as [y [yIn xFy]].
-  exact (Inc_IN _ _ _ (h y yIn) xFy).
-Qed.
-
-
-(** *** Power-set laws (from [Axioms.v]). *)
-
+(** The members of [Power E] are the subsets of [E]. *)
 Lemma IN_Power_Inc :
   forall E X : ZFSet, In X (Power E) -> Inc X E.
 Proof.
@@ -850,6 +951,7 @@ Qed.
     by instance resolution, for the common case of a visible set-former. *)
 Ltac inc_in_power := apply Inc_IN_Power; [ typeclasses eauto | ].
 
+(** [Power] is monotone. *)
 Lemma Power_mon :
   forall (E E' : ZFSet) (H : IsSet E'), Inc E E' -> Inc (Power E) (Power E').
 Proof.
@@ -857,110 +959,59 @@ Proof.
   rewrite !Power_mk, IsSet_mk, !Inc_mk. apply Power_mon.
 Qed.
 
+(** ** Ordered pairs
 
-(** *** Comprehension inclusion (from [Axioms.v]). *)
+    Couples are primitive: [Couple a b] is a value of its own kind, not a set
+    encoding the pair.  The projections [pfst] and [psnd] are the lifted
+    primitives; what is derived from them (pattern-binding unions, triple
+    projections, [dom], [rng], [image], [applyFun]) is in [ZFDefs.v]. *)
 
-Lemma Comp_Inc :
-  forall (E : ZFSet) (P : ZFSet -> Prop), Inc (Comp E P) E.
+(** [Couple a b] is the ordered pair of [a] and [b].  Notation:
+    [⟨ a , b ⟩]. *)
+Definition Couple   : ZFSet -> ZFSet -> ZFSet := quot_map2 Couple.
+
+(** Computation rule: [Couple] on representatives. *)
+Lemma Couple_mk   e f : Couple (mk e) (mk f) = mk ⟨ e , f ⟩.
+Proof. apply quot_map2_eq. Qed.
+
+(** The first and second projections.  Off couples they return [∅]
+    ([pfst_not_pair], [psnd_not_pair]). *)
+Definition pfst : ZFSet -> ZFSet := quot_map EnsDefs.pfst.
+
+Definition psnd : ZFSet -> ZFSet := quot_map EnsDefs.psnd.
+
+(** Computation rule: [pfst] on representatives. *)
+Lemma pfst_mk     e   : pfst (mk e) = mk (EnsDefs.pfst e).
+Proof. apply quot_map_eq. Qed.
+
+(** Computation rule: [psnd] on representatives. *)
+Lemma psnd_mk     e   : psnd (mk e) = mk (EnsDefs.psnd e).
+Proof. apply quot_map_eq. Qed.
+
+(** A couple is a couple: it is not a set, and it has no members. *)
+Lemma Couple_IsPair : forall a b : ZFSet, IsPair (Couple a b).
 Proof.
-  intros E P. pattern E; apply quot_ind. intros eE.
-  rewrite Comp_mk, Inc_mk. apply Comp_INC.
+  apply (ZFSet_ind2 (fun a b => IsPair (Couple a b))). intros ea eb.
+  rewrite Couple_mk, IsPair_mk. exact I.
 Qed.
 
-
-(** *** Intersection laws (from [Axioms.v]). *)
-
-Lemma IN_Inter_all :
-  forall E X : ZFSet,
-  In X (Inter E) -> forall A : ZFSet, In A E -> In X A.
+Lemma Couple_not_IsSet : forall a b : ZFSet, ~ IsSet (Couple a b).
 Proof.
-  intros E X HX.
-  apply (In_Comp_P (Union E)
-           (fun x => forall a : ZFSet, In a E -> In x a) X HX).
+  apply (ZFSet_ind2 (fun a b => ~ IsSet (Couple a b))). intros ea eb H.
+  rewrite Couple_mk, IsSet_mk in H. exact H.
 Qed.
 
-Lemma all_IN_Inter :
-  forall E X Y : ZFSet,
-  In Y E ->
-  (forall A : ZFSet, In A E -> In X A) ->
-  In X (Inter E).
+Lemma not_In_Couple : forall x a b : ZFSet, ~ In x (Couple a b).
 Proof.
-  intros E X Y HY HX. apply In_P_Comp.
-  - apply IN_Union with Y; [exact HY | apply HX; exact HY].
-  - exact HX.
+  apply (ZFSet_ind3 (fun x a b => ~ In x (Couple a b))). intros ex ea eb H.
+  rewrite Couple_mk, In_mk in H. exact H.
 Qed.
 
-Lemma Inter_Inc_Union : forall E : ZFSet, Inc (Inter E) (Union E).
-Proof. intros E. apply Comp_Inc. Qed.
+(** A set is never a couple. *)
+Lemma IsSet_neq_Couple : forall X a b : ZFSet, IsSet X -> X <> Couple a b.
+Proof. intros X a b HX H. apply (Couple_not_IsSet a b). rewrite <- H. exact HX. Qed.
 
-
-(** *** Inclusion is reflexive and transitive (from [Sets.v]). *)
-
-Lemma Inc_refl : forall X : ZFSet, Inc X X.
-Proof.
-  intros X. pattern X; apply quot_ind. intros e.
-  rewrite Inc_mk. apply INC_refl.
-Qed.
-
-Lemma Inc_tran :
-  forall X Y Z : ZFSet, Inc X Y -> Inc Y Z -> Inc X Z.
-Proof.
-  intros X Y Z.
-  pattern X; apply quot_ind. intros eX.
-  pattern Y; apply quot_ind. intros eY.
-  pattern Z; apply quot_ind. intros eZ.
-  rewrite !Inc_mk. apply INC_tran.
-Qed.
-
-
-(** *** Empty-set laws (from [Axioms.v]). *)
-
-Lemma not_In_Empty : forall X : ZFSet, ~ In X Empty.
-Proof.
-  intros X. pattern X; apply quot_ind. intros e Hin.
-  change Empty with (mk ∅) in Hin.
-  rewrite In_mk in Hin.
-  elim (Vide_est_vide _ Hin).
-Qed.
-
-Lemma all_empty_eq_Empty :
-  forall (X : ZFSet) (H : IsSet X), (forall Y : ZFSet, ~ In Y X) -> X = Empty.
-Proof.
-  intros X. pattern X; apply quot_ind. intros eX Hs HX.
-  rewrite IsSet_mk in Hs.
-  change Empty with (mk ∅). apply mk_eq.
-  apply tout_vide_est_Vide; [ exact Hs | ]. intros eY HY.
-  exfalso. apply (HX (mk eY)). rewrite In_mk. exact HY.
-Qed.
-
-
-(** *** Further singleton laws (from [Axioms.v]). *)
-
-Lemma Sing_inj : forall a b : ZFSet, Sing a = Sing b -> a = b.
-Proof.
-  intros a b. pattern a; apply quot_ind. intros ea.
-  pattern b; apply quot_ind. intros eb.
-  rewrite !Sing_mk. intros H. apply mk_inj in H.
-  apply mk_eq, EQ_Sing_EQ. exact H.
-Qed.
-
-Lemma Sing_neq_Empty : forall a : ZFSet, Sing a <> Empty.
-Proof.
-  intros a. pattern a; apply quot_ind. intros ea.
-  rewrite Sing_mk. unfold Empty.
-  intro H. apply mk_inj in H. elim (not_EQ_Sing_Vide _ H).
-Qed.
-
-Lemma Empty_neq_Sing : forall a : ZFSet, Empty <> Sing a.
-Proof.
-  intros a H. apply (Sing_neq_Empty a). symmetry. exact H.
-Qed.
-
-
-
-
-(** *** Werner-pair projection laws (from [EnsLib.v]). *)
-
+(** [Couple] is injective in both components. *)
 Lemma Couple_inj_left :
   forall A A' B B' : ZFSet,
   Couple A A' = Couple B B' -> A = B.
@@ -989,6 +1040,67 @@ Proof.
   exact (Couple_inj_right _ _ _ _ H).
 Qed.
 
+(** The projections compute on a couple. *)
+Lemma pfst_Couple : forall a b : ZFSet, pfst (Couple a b) = a.
+Proof.
+  intros a b.
+  pattern a; apply quot_ind. intros ea.
+  pattern b; apply quot_ind. intros eb.
+  rewrite Couple_mk, pfst_mk.
+  apply mk_eq, EnsLib.pfst_Couple.
+Qed.
+
+Lemma psnd_Couple : forall a b : ZFSet, psnd (Couple a b) = b.
+Proof.
+  intros a b.
+  pattern a; apply quot_ind. intros ea.
+  pattern b; apply quot_ind. intros eb.
+  rewrite Couple_mk, psnd_mk.
+  apply mk_eq, EnsLib.psnd_Couple.
+Qed.
+
+(** A couple is the couple of its projections; off couples both projections
+    are the empty set. *)
+Lemma IsPair_Couple : forall X : ZFSet, IsPair X -> exists a b : ZFSet, X = Couple a b.
+Proof.
+  intro X. pattern X; apply quot_ind. intros e H. rewrite IsPair_mk in H.
+  destruct e as [n | a b | A f]; try contradiction.
+  exists (mk a), (mk b). rewrite Couple_mk. reflexivity.
+Qed.
+
+Lemma pfst_not_pair : forall X : ZFSet, ~ IsPair X -> pfst X = Empty.
+Proof.
+  intro X. pattern X; apply quot_ind. intros e H. rewrite IsPair_mk in H.
+  rewrite pfst_mk. unfold Empty. apply mk_eq.
+  destruct e as [n | a b | A f]; [ apply EQ_refl | exfalso; apply H; exact I | apply EQ_refl ].
+Qed.
+
+Lemma psnd_not_pair : forall X : ZFSet, ~ IsPair X -> psnd X = Empty.
+Proof.
+  intro X. pattern X; apply quot_ind. intros e H. rewrite IsPair_mk in H.
+  rewrite psnd_mk. unfold Empty. apply mk_eq.
+  destruct e as [n | a b | A f]; [ apply EQ_refl | exfalso; apply H; exact I | apply EQ_refl ].
+Qed.
+
+(** ** Cartesian products *)
+
+(** [Prod A B] is the set of the couples [⟨ a , b ⟩] with [a ∈ A] and
+    [b ∈ B].  Notation: [A × B]. *)
+Definition Prod  : ZFSet -> ZFSet -> ZFSet := quot_map2 Prod.
+
+(** Computation rule: [Prod] on representatives. *)
+Lemma Prod_mk  e f : Prod (mk e) (mk f) = mk (Cartesian.Prod e f).
+Proof. apply quot_map2_eq. Qed.
+
+(** [Prod] always produces a set. *)
+#[global] Instance IsSet_Prod : forall X Y : ZFSet, IsSet (Prod X Y).
+Proof.
+  apply (ZFSet_ind2 (fun X Y => IsSet (Prod X Y))). intros ex ey.
+  rewrite Prod_mk, IsSet_mk. apply Prod_is_set.
+Qed.
+
+(** A couple is in the product exactly when its components are in the
+    factors. *)
 Lemma Couple_IN_Prod :
   forall E1 E2 X1 X2 : ZFSet,
   In X1 E1 -> In X2 E2 -> In (Couple X1 X2) (Prod E1 E2).
@@ -1015,7 +1127,7 @@ Proof.
   apply Couple_Prod_IN.
 Qed.
 
-
+(** Every member of a product is a couple. *)
 Lemma IN_Prod_EXType :
   forall E E' X : ZFSet,
   In X (Prod E E') ->
@@ -1043,6 +1155,7 @@ Proof.
   exists a, b. repeat split; assumption.
 Qed.
 
+(** The product of two singletons is a singleton. *)
 Lemma Prod_Sing_Sing :
   forall a b : ZFSet, Prod (Sing a) (Sing b) = Sing (Couple a b).
 Proof.
@@ -1053,41 +1166,117 @@ Proof.
     apply Couple_IN_Prod; apply IN_Sing.
 Qed.
 
+(** ** Natural numbers
 
-Lemma pfst_Couple : forall a b : ZFSet, pfst (Couple a b) = a.
+    Numbers are primitive too: [natZ n] is a value of its own kind, not a von
+    Neumann ordinal.  [Omega] is the set of all of them. *)
+
+(** The number [n], as a [ZFSet].  Declared as a coercion in
+    [ZFNotation.v]. *)
+Definition natZ (n : nat) : ZFSet := mk (EnsDefs.natZ n).
+
+(** [natZto] decodes a [ZFSet] back to a Rocq [nat], lifting
+    [EnsNat.natOfEns] through the quotient (no choice needed).  It is total
+    and agrees with the intended value on the numerals ([natZto_natZ]). *)
+#[local] Instance natOfEns_Proper : Proper (EQ ==> eq) EnsNat.natOfEns.
+Proof. intros a a' H. exact (EnsNat.natOfEns_sound a a' H). Qed.
+
+Definition natZto : ZFSet -> nat := quot_rec EnsNat.natOfEns.
+
+Lemma natZto_natZ : forall k, natZto (natZ k) = k.
+Proof. intro k. unfold natZto, natZ, mk. rewrite quot_rec_eq. reflexivity. Qed.
+
+(** The set of the natural numbers.  Notation: [ω]. *)
+Definition Omega    : ZFSet                  := mk ω.
+
+(** [Omega] is a set. *)
+#[global] Instance IsSet_Omega : IsSet Omega.
+Proof. unfold Omega. rewrite IsSet_mk. exact I. Qed.
+
+(** The members of [ω] are exactly the numbers. *)
+Lemma natZ_mem_omega : forall n : nat, In (natZ n) Omega.
 Proof.
-  intros a b.
-  pattern a; apply quot_ind. intros ea.
-  pattern b; apply quot_ind. intros eb.
-  rewrite Couple_mk, pfst_mk.
-  apply mk_eq, EnsLib.pfst_Couple.
+  intro n. unfold natZ, Omega, mk.
+  rewrite In_mk. apply EnsNat.natZ_mem_natSet.
 Qed.
 
-Lemma psnd_Couple : forall a b : ZFSet, psnd (Couple a b) = b.
+(* TODO: add a counterpart to IN_Omega_EXType, which extracts an abstract nat. *)
+
+Lemma In_omega : forall X, In X Omega -> { n | (natZ n) = X }.
 Proof.
-  intros a b.
-  pattern a; apply quot_ind. intros ea.
-  pattern b; apply quot_ind. intros eb.
-  rewrite Couple_mk, psnd_mk.
-  apply mk_eq, EnsLib.psnd_Couple.
+  intros X HX. exists (natZto X).
+  revert HX. pattern X; apply quot_ind. intros e. fold (mk e).
+  intro HX. change Omega with (mk ω) in HX. rewrite In_mk in HX.
+  destruct (IN_Omega_EXType e HX) as [k Hk].
+  change (to_quot e) with (mk e). rewrite <- (mk_eq _ _ Hk).
+  change (mk (Nat k)) with (natZ k). rewrite natZto_natZ. reflexivity.
 Qed.
 
-
-
-
-(* ----- naturals, foundation and Omega (Ens-lifted) ----- *)
-
-(** *** Naturals (from [EnsNat.v]). *)
-
-(** *** Foundation / Omega laws (from [Omega.v]). *)
-
-Lemma not_In_self : forall X : ZFSet, ~ In X X.
+(** [natZ] is injective. *)
+Lemma Nat_inj :
+  forall k1 k2 : nat, natZ k1 = natZ k2 -> k1 = k2.
 Proof.
-  intros X. pattern X; apply quot_ind. intros e Hin.
-  unfold mk in Hin. rewrite In_mk in Hin.
-  elim (E_not_IN_E _ Hin).
+  intros k1 k2 H. apply EnsNat.Nat_inj.
+  apply mk_inj. exact H.
 Qed.
 
+(** Distinct naturals denote distinct sets (contrapositive of [Nat_inj]). *)
+Lemma natZ_neq : forall n m : nat, n <> m -> natZ n <> natZ m.
+Proof. intros n m Hnm H. apply Hnm, Nat_inj, H. Qed.
+
+(** A number is a number: it is not a set, it has no members, and it differs
+    from the empty set, from every set and from every couple. *)
+Lemma natZ_IsNat : forall n : nat, IsNat (natZ n).
+Proof. intro n. unfold natZ. rewrite IsNat_mk. exact I. Qed.
+
+Lemma natZ_not_IsSet : forall n : nat, ~ IsSet (natZ n).
+Proof. intros n H. unfold natZ in H. rewrite IsSet_mk in H. exact H. Qed.
+
+Lemma not_In_natZ : forall (x : ZFSet) (n : nat), ~ In x (natZ n).
+Proof.
+  intros x n. pattern x; apply quot_ind. intros ex H.
+  unfold natZ in H. rewrite In_mk in H. exact H.
+Qed.
+
+Lemma natZ_neq_Empty : forall n : nat, natZ n <> Empty.
+Proof.
+  intros n H. apply (natZ_not_IsSet n). rewrite H. unfold Empty. rewrite IsSet_mk. exact I.
+Qed.
+
+(** A set is never a numeral. *)
+Lemma IsSet_neq_natZ : forall (X : ZFSet) (n : nat), IsSet X -> X <> natZ n.
+Proof. intros X n HX H. apply (natZ_not_IsSet n). rewrite <- H. exact HX. Qed.
+
+Lemma Couple_neq_natZ : forall (a b : ZFSet) (n : nat), Couple a b <> natZ n.
+Proof.
+  intros a b n. revert a b. apply (ZFSet_ind2 (fun a b => Couple a b <> natZ n)). intros ea eb H.
+  unfold natZ in H. rewrite Couple_mk in H. apply mk_inj in H. exact H.
+Qed.
+
+(** *** Arithmetic *)
+
+(** Addition, successor and predecessor, lifted from [EnsNat.v].  Notation
+    for addition: [E + F].  On arguments that are not numbers the result is
+    unspecified. *)
+Definition natZAdd : ZFSet -> ZFSet -> ZFSet := quot_map2 EnsNat.natZAdd.
+
+Definition natZSucc : ZFSet -> ZFSet         := quot_map EnsNat.natZSucc.
+
+Definition natZPred : ZFSet -> ZFSet         := quot_map EnsNat.natZPred.
+
+(** Computation rule: [natZAdd] on representatives. *)
+Lemma natZAdd_mk  e f : natZAdd (mk e) (mk f) = mk (EnsNat.natZAdd e f).
+Proof. apply quot_map2_eq. Qed.
+
+(** Computation rule: [natZSucc] on representatives. *)
+Lemma natZSucc_mk e   : natZSucc (mk e)     = mk (EnsNat.natZSucc e).
+Proof. apply quot_map_eq. Qed.
+
+(** Computation rule: [natZPred] on representatives. *)
+Lemma natZPred_mk e   : natZPred (mk e)     = mk (EnsNat.natZPred e).
+Proof. apply quot_map_eq. Qed.
+
+(** On numbers they agree with the operations of [nat]. *)
 Lemma natZAdd_natZ :
   forall k1 k2 : nat,
   natZAdd (natZ k1) (natZ k2) = natZ (k1 + k2).
@@ -1108,132 +1297,15 @@ Proof.
   rewrite natZPred_mk. apply mk_eq, EnsNat.natZPred_natZ.
 Qed.
 
+(** ** Foundation
 
-Lemma natZ_mem_omega : forall n : nat, In (natZ n) Omega.
+    The general statement, well-foundedness of membership, is in
+    [Foundation.v]. *)
+
+(** No value is a member of itself. *)
+Lemma not_In_self : forall X : ZFSet, ~ In X X.
 Proof.
-  intro n. unfold natZ, Omega, mk.
-  rewrite In_mk. apply EnsNat.natZ_mem_natSet.
+  intros X. pattern X; apply quot_ind. intros e Hin.
+  unfold mk in Hin. rewrite In_mk in Hin.
+  elim (E_not_IN_E _ Hin).
 Qed.
-
-(* TODO: add a counterpart to IN_Omega_EXType, which extracts an abstract nat. *)
-
-Lemma In_omega : forall X, In X Omega -> { n | (natZ n) = X }.
-Proof.
-  intros X HX. exists (natZto X).
-  revert HX. pattern X; apply quot_ind. intros e. fold (mk e).
-  intro HX. change Omega with (mk ω) in HX. rewrite In_mk in HX.
-  destruct (IN_Omega_EXType e HX) as [k Hk].
-  change (to_quot e) with (mk e). rewrite <- (mk_eq _ _ Hk).
-  change (mk (Nat k)) with (natZ k). rewrite natZto_natZ. reflexivity.
-Qed.
-
-
-(** *** Numerals are atoms: memberless, and distinct from every set and
-    every couple. *)
-
-Lemma natZ_IsAtom : forall n : nat, IsAtom (natZ n).
-Proof. intro n. unfold natZ. rewrite IsAtom_mk. exact I. Qed.
-
-Lemma natZ_not_IsSet : forall n : nat, ~ IsSet (natZ n).
-Proof. intros n H. unfold natZ in H. rewrite IsSet_mk in H. exact H. Qed.
-
-Lemma not_In_natZ : forall (x : ZFSet) (n : nat), ~ In x (natZ n).
-Proof.
-  intros x n. pattern x; apply quot_ind. intros ex H.
-  unfold natZ in H. rewrite In_mk in H. exact H.
-Qed.
-
-Lemma natZ_neq_Empty : forall n : nat, natZ n <> Empty.
-Proof.
-  intros n H. apply (natZ_not_IsSet n). rewrite H. unfold Empty. rewrite IsSet_mk. exact I.
-Qed.
-
-(** A set is never a numeral. *)
-Lemma IsSet_neq_natZ : forall (X : ZFSet) (n : nat), IsSet X -> X <> natZ n.
-Proof. intros X n HX H. apply (natZ_not_IsSet n). rewrite <- H. exact HX. Qed.
-
-(** *** Couples are memberless and are neither sets nor numerals. *)
-
-Lemma Couple_IsPair : forall a b : ZFSet, IsPair (Couple a b).
-Proof.
-  apply (ZFSet_ind2 (fun a b => IsPair (Couple a b))). intros ea eb.
-  rewrite Couple_mk, IsPair_mk. exact I.
-Qed.
-
-Lemma Couple_not_IsSet : forall a b : ZFSet, ~ IsSet (Couple a b).
-Proof.
-  apply (ZFSet_ind2 (fun a b => ~ IsSet (Couple a b))). intros ea eb H.
-  rewrite Couple_mk, IsSet_mk in H. exact H.
-Qed.
-
-Lemma not_In_Couple : forall x a b : ZFSet, ~ In x (Couple a b).
-Proof.
-  apply (ZFSet_ind3 (fun x a b => ~ In x (Couple a b))). intros ex ea eb H.
-  rewrite Couple_mk, In_mk in H. exact H.
-Qed.
-
-Lemma Couple_neq_natZ : forall (a b : ZFSet) (n : nat), Couple a b <> natZ n.
-Proof.
-  intros a b n. revert a b. apply (ZFSet_ind2 (fun a b => Couple a b <> natZ n)). intros ea eb H.
-  unfold natZ in H. rewrite Couple_mk in H. apply mk_inj in H. exact H.
-Qed.
-
-Lemma IsSet_neq_Couple : forall X a b : ZFSet, IsSet X -> X <> Couple a b.
-Proof. intros X a b HX H. apply (Couple_not_IsSet a b). rewrite <- H. exact HX. Qed.
-
-(** A couple is the couple of its projections; off couples both projections
-    are the empty set. *)
-Lemma IsPair_Couple : forall X : ZFSet, IsPair X -> exists a b : ZFSet, X = Couple a b.
-Proof.
-  intro X. pattern X; apply quot_ind. intros e H. rewrite IsPair_mk in H.
-  destruct e as [n | a b | A f]; try contradiction.
-  exists (mk a), (mk b). rewrite Couple_mk. reflexivity.
-Qed.
-
-Lemma pfst_not_pair : forall X : ZFSet, ~ IsPair X -> pfst X = Empty.
-Proof.
-  intro X. pattern X; apply quot_ind. intros e H. rewrite IsPair_mk in H.
-  rewrite pfst_mk. unfold Empty. apply mk_eq.
-  destruct e as [n | a b | A f]; [ apply EQ_refl | exfalso; apply H; exact I | apply EQ_refl ].
-Qed.
-
-Lemma psnd_not_pair : forall X : ZFSet, ~ IsPair X -> psnd X = Empty.
-Proof.
-  intro X. pattern X; apply quot_ind. intros e H. rewrite IsPair_mk in H.
-  rewrite psnd_mk. unfold Empty. apply mk_eq.
-  destruct e as [n | a b | A f]; [ apply EQ_refl | exfalso; apply H; exact I | apply EQ_refl ].
-Qed.
-
-
-Lemma Nat_inj :
-  forall k1 k2 : nat, natZ k1 = natZ k2 -> k1 = k2.
-Proof.
-  intros k1 k2 H. apply EnsNat.Nat_inj.
-  apply mk_inj. exact H.
-Qed.
-
-(** Distinct naturals denote distinct sets (contrapositive of [Nat_inj]). *)
-Lemma natZ_neq : forall n m : nat, n <> m -> natZ n <> natZ m.
-Proof. intros n m Hnm H. apply Hnm, Nat_inj, H. Qed.
-
-
-
-Lemma Sing_Inc_IN X Y:
-  In X Y ->  Inc (Sing X) Y.
-Proof.
-  intro h. inc_def. intros x XIn.
-  apply IN_Sing_EQ in XIn. subst. auto.
-Qed.
-
-(** A singleton inclusion is just a membership: the [Inc]-level
-    characterization of [Sing], so [⊆] goals with a singleton source
-    reduce to a single membership without introducing the element. *)
-Lemma Sing_Inc X Y : Inc (Sing X) Y <-> In X Y.
-Proof.
-  split.
-  - intro h. exact (Inc_IN _ _ _ h (IN_Sing X)).
-  - apply Sing_Inc_IN.
-Qed.
-
-
-

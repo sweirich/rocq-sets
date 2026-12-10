@@ -2,7 +2,7 @@
 
     The one set-theoretic principle the rest of the library never needed:
     there is no infinite descending [∈]-chain, hence no [∈]-cycle
-    [x ∈ … ∈ x].  It is *not* derivable from the other axioms — Aczel's
+    [x ∈ … ∈ x].  It is _not_ derivable from the other axioms — Aczel's
     anti-foundation axiom is consistent with them, and under AFA the cyclic
     sets this file rules out do exist.  What discharges it here is the
     concrete representation: [Ens] is the inductive type of well-founded
@@ -18,10 +18,9 @@
     [BelowTC] is irreflexive, which is what rules out a value containing (a
     couple containing …) itself.
 
-    Where this matters: a value built by pairing cannot contain itself, which
-    is why [LambdaSet]'s [fix] has no coinductive fixed points (a stream
-    [o = ⟨1,o⟩] would be such a cycle).  See [PZFSet.PairV_ne_snd] in
-    [lib/P_ZFSet.v] and [eval_fix_pair_snd] in [LambdaSet/semantics.v]. *)
+    Where this matters: a value built by pairing cannot contain itself, so
+    there are no coinductive fixed points (a stream [o = ⟨1,o⟩] would be
+    such a cycle). *)
 
 Require zf.zfc.Sets.
 Import zf.zfc.Sets.
@@ -38,6 +37,8 @@ Require Import ZFNotation.
 
 Open Scope zf_scope.
 
+(** ** The relations *)
+
 (** Membership as a relation, for [Acc] / [well_founded]. *)
 Definition InRel (x y : ZFSet) : Prop := In x y.
 
@@ -47,6 +48,10 @@ Definition CompRel (x y : ZFSet) : Prop :=
 
 (** Member or component. *)
 Definition Below (x y : ZFSet) : Prop := InRel x y \/ CompRel x y.
+
+(** ** Well-foundedness
+
+    The two lemmas that look at representatives. *)
 
 (** A couple is [mk] of a [pair] representative; its components are [mk]
     of the representative's components. *)
@@ -88,26 +93,33 @@ Proof.
     + destruct (Couple_mk_inv _ _ _ HY) as [a [b [He _]]]. destruct He.
 Qed.
 
+(** Hence [Below] is well founded: every value is accessible. *)
 Theorem Below_wf : well_founded Below.
 Proof. intro X. pattern X; apply ZFSet_ind1. exact Acc_Below_mk. Qed.
 
+(** So is membership, which is included in [Below]. *)
 Theorem InRel_wf : well_founded InRel.
 Proof.
   apply wf_incl with Below; [ | exact Below_wf ].
   intros x y H. left. exact H.
 Qed.
 
-(** The transitive closures: [x] is *hereditarily* a member of [y], resp.
+(** ** Transitive closures and irreflexivity *)
+
+(** The transitive closures: [x] is _hereditarily_ a member of [y], resp.
     hereditarily a member or component. *)
 Definition InTC : ZFSet -> ZFSet -> Prop := clos_trans ZFSet InRel.
 Definition BelowTC : ZFSet -> ZFSet -> Prop := clos_trans ZFSet Below.
 
+(** The transitive closure of a well-founded relation is well founded. *)
 Theorem InTC_wf : well_founded InTC.
 Proof. apply wf_clos_trans. exact InRel_wf. Qed.
 
 Theorem BelowTC_wf : well_founded BelowTC.
 Proof. apply wf_clos_trans. exact Below_wf. Qed.
 
+(** An accessible point is not related to itself: a loop would be an
+    infinite descending chain. *)
 Lemma Acc_irrefl {A : Type} (R : A -> A -> Prop) (x : A) : Acc R x -> ~ R x x.
 Proof. induction 1 as [x _ IH]. intro H. exact (IH x H H). Qed.
 
@@ -115,6 +127,8 @@ Proof. induction 1 as [x _ IH]. intro H. exact (IH x H H). Qed.
 Theorem BelowTC_irrefl : forall x : ZFSet, ~ BelowTC x x.
 Proof. intro x. apply Acc_irrefl. apply BelowTC_wf. Qed.
 
+(** In particular no set is hereditarily a member of itself: there is no
+    cycle [x ∈ … ∈ x]. *)
 Theorem InTC_irrefl : forall x : ZFSet, ~ InTC x x.
 Proof. intro x. apply Acc_irrefl. apply InTC_wf. Qed.
 
@@ -122,14 +136,20 @@ Proof. intro x. apply Acc_irrefl. apply InTC_wf. Qed.
 Corollary In_irrefl : forall x : ZFSet, ~ (x ∈ x).
 Proof. intros x Hx. apply (InTC_irrefl x). apply t_step. exact Hx. Qed.
 
-(** The chains below are built by hand rather than by a tactic, so the
-    combinators are worth naming. *)
+(** ** Building chains
+
+    Chains are built by hand rather than by a tactic, so the combinators
+    are worth naming. *)
+
+(** One membership step, and a step followed by a chain. *)
 Lemma InTC_step (x y : ZFSet) : x ∈ y -> InTC x y.
 Proof. intro H. apply t_step. exact H. Qed.
 
 Lemma InTC_cons (x y z : ZFSet) : x ∈ y -> InTC y z -> InTC x z.
 Proof. intros H1 H2. exact (t_trans _ _ _ _ _ (t_step _ _ _ _ H1) H2). Qed.
 
+(** For [BelowTC]: a membership step, the two component steps, a
+    membership step followed by a chain, and transitivity. *)
 Lemma BelowTC_mem (x y : ZFSet) : x ∈ y -> BelowTC x y.
 Proof. intro H. apply t_step. left. exact H. Qed.
 
@@ -144,6 +164,8 @@ Proof. intros H1 H2. exact (t_trans _ _ _ _ _ (BelowTC_mem _ _ H1) H2). Qed.
 
 Lemma BelowTC_trans (x y z : ZFSet) : BelowTC x y -> BelowTC y z -> BelowTC x z.
 Proof. intros H1 H2. exact (t_trans _ _ _ _ _ H1 H2). Qed.
+
+(** ** Consequences *)
 
 (** A four-step [∈]-cycle is impossible. *)
 Corollary In_no_4cycle (a b c d : ZFSet) :

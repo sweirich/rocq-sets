@@ -1,0 +1,256 @@
+/* Stylesheet for the rocqdoc pages of rocq-sets (replaces coqdoc.css). */
+
+:root {
+  --bg: #ffffff;
+  --fg: #1f2328;
+  --muted: #656d76;
+  --rule: #d8dee4;
+  --code-bg: #f6f8fa;
+  --accent: #0b5cad;
+  --keyword: #a3219b;
+  --defn: #0b5cad;
+  --lemma: #0a6e4f;
+  --ctor: #9a4a00;
+  --type: #6639ba;
+  --tactic: #57606a;
+  --target: #fff3bf;
+  --serif: Charter, "Bitstream Charter", "Iowan Old Style", "Palatino Linotype",
+           Palatino, Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+          Arial, sans-serif;
+  --mono: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", ui-monospace,
+          SFMono-Regular, Menlo, Consolas, "STIX Two Math", "Cambria Math",
+          monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1216;
+    --fg: #dde3ea;
+    --muted: #98a2ad;
+    --rule: #2b323a;
+    --code-bg: #171b21;
+    --accent: #7ab7ff;
+    --keyword: #e08ad8;
+    --defn: #7ab7ff;
+    --lemma: #6fd3ae;
+    --ctor: #f0a868;
+    --type: #b99cf5;
+    --tactic: #98a2ad;
+    --target: #4a3f10;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* Navigation bar */
+
+#header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.6rem max(1.25rem, calc((100vw - 56rem) / 2));
+  background: var(--bg);
+  border-bottom: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 0.9rem;
+}
+#header .brand { font-weight: 700; font-size: 1.05rem; color: var(--fg); }
+#header .tagline { color: var(--muted); flex: 1; }
+#header nav { display: flex; gap: 1.1rem; }
+@media (max-width: 40rem) { #header .tagline { display: none; } #header nav { margin-left: auto; } }
+
+/* Page body */
+
+#main {
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--sans);
+  line-height: 1.25;
+  font-weight: 650;
+}
+
+h1.libtitle {
+  margin: 0.5rem 0 1.5rem;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: 0.01em;
+}
+
+h1.section { font-size: 1.75rem; margin: 2rem 0 1rem; }
+h2.section {
+  font-size: 1.35rem;
+  margin: 2.5rem 0 0.9rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid var(--rule);
+}
+h3.section { font-size: 1.12rem; margin: 2rem 0 0.6rem; }
+h4.section { font-size: 1rem; margin: 1.5rem 0 0.5rem; color: var(--muted); }
+.section .inlinecode { font-size: 0.92em; }
+
+/* Prose */
+
+.doc { margin: 0.9rem 0; }
+.doc .paragraph { height: 0.75rem; }
+.doc ul, ul.doclist { margin: 0.5rem 0; padding-left: 1.5rem; }
+.doc li { margin: 0.2rem 0; }
+
+/* rocqdoc wraps each token of an inline snippet in its own span, so
+   inline code is set off by the font alone, not by a box. */
+.inlinecode {
+  font-family: var(--mono);
+  font-size: 0.88em;
+}
+
+/* Code */
+
+.code {
+  margin: 0.9rem 0;
+  padding: 0.75rem 1rem;
+  overflow-x: auto;
+  border-left: 3px solid var(--rule);
+  border-radius: 0 6px 6px 0;
+  background: var(--code-bg);
+  font-family: var(--mono);
+  font-size: 0.86rem;
+  line-height: 1.55;
+  white-space: nowrap;
+}
+.doc .code { margin: 0.6rem 0; }
+
+.id { display: inline; }
+.id[title="keyword"]     { color: var(--keyword); }
+.id[title="definition"],
+.id[title="abbreviation"],
+.id[title="projection"],
+.id[title="method"],
+.id[title="instance"]    { color: var(--defn); }
+.id[title="lemma"],
+.id[title="axiom"]       { color: var(--lemma); }
+.id[title="constructor"] { color: var(--ctor); }
+.id[title="inductive"],
+.id[title="record"],
+.id[title="class"]       { color: var(--type); }
+.id[title="tactic"]      { color: var(--tactic); }
+.id[title="library"],
+.id[title="module"]      { color: var(--accent); }
+
+/* Collapsible proofs (see doc/tidy.pl) */
+
+details.proof { margin: 0; }
+details.proof > summary {
+  display: inline-block;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  border-radius: 4px;
+}
+details.proof > summary::-webkit-details-marker { display: none; }
+details.proof > summary::after {
+  content: " … Qed.  ▸";
+  color: var(--muted);
+}
+details.proof[open] > summary::after { content: "  ▾"; }
+details.proof > summary:hover { background: var(--rule); }
+
+#header button {
+  font: inherit;
+  color: var(--accent);
+  background: none;
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 0.1rem 0.55rem;
+  cursor: pointer;
+}
+#header button:hover { background: var(--code-bg); }
+
+a.idref, a.modref { color: inherit; }
+a.idref:hover, a.modref:hover { text-decoration: underline; }
+
+.comment { color: var(--muted); font-style: italic; }
+.code :target, :target { background: var(--target); border-radius: 3px; }
+
+/* Table of contents */
+
+#toc h2 {
+  margin: 1.4rem 0 0.2rem;
+  padding: 0;
+  border: 0;
+  font-family: var(--mono);
+  font-size: 0.98rem;
+  font-weight: 600;
+}
+#toc ul { margin: 0.1rem 0 0.4rem; padding-left: 1.25rem; list-style: none; }
+#toc li { margin: 0.1rem 0; font-size: 0.95rem; }
+#toc li li { font-size: 0.9rem; color: var(--muted); }
+
+/* Index */
+
+#main table {
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+}
+#main td { padding: 0.15rem 0.4rem; color: var(--muted); }
+#main td:first-child { color: var(--fg); font-weight: 600; padding-left: 0; white-space: nowrap; }
+#main h2 { font-size: 1.1rem; margin: 2rem 0 0.5rem; padding-bottom: 0.25rem; border-bottom: 1px solid var(--rule); }
+#main > a[href^="zf."], #main > a[href^="identifiers"] { font-family: var(--mono); font-size: 0.86rem; }
+
+/* Inference rules (unused here, kept legible) */
+
+table.infrule { border: 0; margin: 0.5rem 2rem; }
+td.infrule { font-family: var(--mono); text-align: center; padding: 0 1rem; }
+tr.infrulemiddle hr { margin: 1px 0; }
+.infrulenamecol { color: var(--muted); padding-left: 1rem; white-space: nowrap; }
+
+/* Footer */
+
+#footer {
+  max-width: 56rem;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 2rem;
+  border-top: 1px solid var(--rule);
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+#footer hr { display: none; }
+
+@media print {
+  #header, #footer { display: none; }
+  .code { border-left: 0; background: none; padding-left: 0; }
+}
+
+/* Table of contents: introduction, groups and library descriptions,
+   written by doc/toc.pl. */
+#toc .toc-intro { margin: 0 0 1.5rem; max-width: 46rem; }
+#toc h1.toc-group {
+  font-size: 1.35rem; margin: 2.5rem 0 0.3rem; padding-bottom: 0.3rem;
+  border-bottom: 2px solid var(--rule);
+}
+#toc p.toc-blurb { margin: 0.4rem 0 0.6rem; color: var(--muted); max-width: 46rem; }
+#toc p.libnote { margin: 0.2rem 0 0.8rem 1.25rem; font-size: 0.95rem; }

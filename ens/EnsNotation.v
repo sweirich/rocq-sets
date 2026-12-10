@@ -1,8 +1,10 @@
-(* EnsNotation.v: [ens_scope] syntax for the Ens-level operations
-   in [Defs.v]. Used by ZF-library files that still work directly
-   with [Ens] (notably [ZFLib.v] and [ZFNat.v]).
+(** * EnsNotation.v — the [ens_scope] notations.
 
-   For ZFSet-level notations, see [Notation.v] instead. *)
+    Syntax for the [Ens]-level operations in [EnsDefs.v].  Used by the
+    files that work directly with [Ens] (notably [EnsLib.v] and
+    [EnsNat.v]).
+
+    For [ZFSet]-level notations, see [ZFNotation.v] instead. *)
 
 Require Export Sets.
 Require Export Axioms.
@@ -25,6 +27,8 @@ Delimit Scope ens_scope with ens.
 Bind Scope ens_scope with Sets.Ens.
 Open Scope ens_scope.
 
+(** ** Constants, relations and set-formers *)
+
 Notation "∅" := Vide : ens_scope.
 Notation "'ω'" := Omega : ens_scope.
 Notation "x ≃ y" := (EQ x y) (at level 70, no associativity) : ens_scope.
@@ -39,6 +43,8 @@ Notation "⟨ x , y ⟩" := (Couple x y) (at level 0) : ens_scope.
 (* Triple notation: [⟨ a , b , c ⟩ = ⟨ a , ⟨ b , c ⟩ ⟩]. *)
 Notation "⟨ a , b , c ⟩" :=
   (Couple a (Couple b c)) (at level 0) : ens_scope.
+
+(** ** Binders: separation, unions and function spaces *)
 
 (* TODO: this notation is confusing when P is a membership test.
    Change to [x <- E] instead? *)

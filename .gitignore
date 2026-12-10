@@ -48,6 +48,9 @@ time-of-build-before.log
 time-of-build-both.log
 time-of-build-pretty.log
 
+# generated documentation (`make doc`)
+html/
+
 # editor and OS files
 *~
 .DS_Store

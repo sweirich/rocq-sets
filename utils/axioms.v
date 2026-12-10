@@ -235,6 +235,17 @@ Definition choose {A : Type} {P : A -> Prop} (h : exists x, P x) : A :=
 Lemma choose_spec {A : Type} {P : A -> Prop} (h : exists x, P x) : P (choose h).
 Proof. exact (proj2_sig (constructive_indefinite_description A P h)). Qed.
 
+(** *** Functional choice.
+
+  The non-informative consequence: a total relation contains a function.
+  Only its existence is asserted, so this is enough when the goal is a
+  proposition ([Stdlib.Logic.ChoiceFacts.FunctionalChoice_on]). *)
+Lemma functional_choice {A B : Type} (R : A -> B -> Prop) :
+  (forall x, exists y, R x y) -> exists f : A -> B, forall x, R x (f x).
+Proof.
+  intros H. exists (fun x => choose (H x)). intros x. exact (choose_spec (H x)).
+Qed.
+
 (** *** Informative excluded middle (Diaconescu).
 
   Choose a boolean from [U b := b = true \/ P] and one from

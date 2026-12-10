@@ -1,3 +1,7 @@
+(** * EnsNat.v — natural numbers in [Ens].
+
+    The numerals are atoms.  This file proves that they are distinct and
+    defines successor, predecessor and addition on them. *)
 
 Require Import Sets.
 Require Import Axioms.
@@ -18,7 +22,9 @@ Set Universe Polymorphism.
 Unset Universe Minimization ToSet.
 
 
-(* Injectivity of the numerals: the atom clause of [EQ]. *)
+(** ** Numerals and their decoder *)
+
+(** Injectivity of the numerals: the atom clause of [EQ]. *)
 Lemma Nat_inj :
   forall k1 k2 : nat, EQ (Nat k1) (Nat k2) -> k1 = k2.
 Proof. intros k1 k2 H. exact H. Qed.
@@ -35,6 +41,9 @@ Definition natOfEns (E : Ens) : nat :=
 Lemma natOfEns_Nat : forall k : nat, natOfEns (Nat k) = k.
 Proof. reflexivity. Qed.
 
+(** ** Arithmetic *)
+
+(** Addition, through the decoder. *)
 Definition natZAdd (a b : Ens) : Ens := Nat (natOfEns a + natOfEns b).
 
 Lemma natZAdd_natZ :
@@ -90,6 +99,9 @@ Proof. intros a a' Ha. unfold natZPred. rewrite (natOfEns_sound _ _ Ha). apply E
 #[global] Instance natZPred_Proper : Proper (EQ ==> EQ) natZPred.
 Proof. intros a a' Ha; apply natZPred_sound; assumption. Qed.
 
+(** ** Numerals, [ω] and the other kinds *)
+
+(** Every numeral is a member of [ω]. *)
 Theorem natZ_mem_natSet : forall n : nat, natZ n ∈ ω.
 Proof. intro n. unfold natZ, Omega, IN. exists n. apply EQ_refl. Qed.
 
