@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="coqdoc.css" rel="stylesheet" type="text/css" />
+<title>rocq-sets</title>
+</head>
+
+<body>
+
+<div id="page">
+
+<div id="header">
+<a class="brand" href="toc.html">rocq-sets</a>
+<span class="tagline">ZF-style set theory in Rocq</span>
+<nav>
+<a href="toc.html">Contents</a>
+<a href="zf.Overview.html">Overview</a>
+<a href="zf.examples.STLC.html">Tutorial: STLC</a>
+<a href="zf.examples.CC.html">Tutorial: CC</a>
+<a href="identifiers.html">Index</a>
+<button id="toggle-proofs" type="button">Show proofs</button>
+</nav>
+</div>
+
+<div id="main">
+<h1 class="libtitle">zf.ens.EnsNotation</h1>
+
+
+
+<div class="doc">
+<a id="lab23"></a><h1 class="section">EnsNotation.v — the <span class="inlinecode"><span class="id" title="var">ens_scope</span></span> notations.</h1>
+
+
+<div class="paragraph"> </div>
+
+    Syntax for the <span class="inlinecode"><a class="idref" href="zf.ens.EnsDefs.html#Ens"><span class="id" title="abbreviation">Ens</span></a></span>-level operations in <span class="inlinecode"><span class="id" title="var">EnsDefs.v</span></span>.  Used by the
+    files that work directly with <span class="inlinecode"><a class="idref" href="zf.ens.EnsDefs.html#Ens"><span class="id" title="abbreviation">Ens</span></a></span> (notably <span class="inlinecode"><span class="id" title="var">EnsLib.v</span></span> and
+    <span class="inlinecode"><span class="id" title="var">EnsNat.v</span></span>).
+
+<div class="paragraph"> </div>
+
+    For <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#ZFSet"><span class="id" title="definition">ZFSet</span></a></span>-level notations, see <span class="inlinecode"><span class="id" title="var">ZFNotation.v</span></span> instead. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Export</span> <a class="idref" href="zf.zfc.Sets.html#"><span class="id" title="library">Sets</span></a>.<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Export</span> <a class="idref" href="zf.zfc.Axioms.html#"><span class="id" title="library">Axioms</span></a>.<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Export</span> <a class="idref" href="zf.zfc.Cartesian.html#"><span class="id" title="library">Cartesian</span></a>.<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Export</span> <a class="idref" href="zf.zfc.Omega.html#"><span class="id" title="library">Omega</span></a>.<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Export</span> <a class="idref" href="zf.ens.EnsDefs.html#"><span class="id" title="library">EnsDefs</span></a>.</div>
+
+<div class="doc">
+Standard set notations.
+
+<div class="paragraph"> </div>
+
+  Equality on <span class="inlinecode"><a class="idref" href="zf.ens.EnsDefs.html#Ens"><span class="id" title="abbreviation">Ens</span></a></span> is extensional, not Leibniz; we use <span class="inlinecode">≃</span> for it
+  and reserve <span class="inlinecode">=</span> for the Coq-level identity. The brackets
+  <span class="inlinecode">{|</span> <span class="inlinecode">...</span> <span class="inlinecode">|}</span> form set literals (singleton and unordered pair) and
+  <span class="inlinecode">⟨</span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode">,</span> <span class="inlinecode"><span class="id" title="var">_</span></span> <span class="inlinecode">⟩</span> is the Werner ordered pair. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Declare Scope</span> <span class="id" title="var">ens_scope</span>.<br/>
+<span class="id" title="keyword">Delimit</span> <span class="id" title="keyword">Scope</span> <span class="id" title="var">ens_scope</span> <span class="id" title="keyword">with</span> <span class="id" title="var">ens</span>.<br/>
+<span class="id" title="keyword">Bind Scope</span> <span class="id" title="var">ens_scope</span> <span class="id" title="keyword">with</span> <span class="id" title="var">Sets.Ens</span>.<br/>
+<span class="id" title="keyword">Open</span> <span class="id" title="keyword">Scope</span> <span class="id" title="var">ens_scope</span>.</div>
+
+<div class="doc">
+<a id="lab24"></a><h2 class="section">Constants, relations and set-formers</h2>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Notation</span> <a id="4ad1eb9fd493b4eb9938819463fd1145" class="idref" href="#4ad1eb9fd493b4eb9938819463fd1145"><span class="id" title="notation">&quot;</span></a>∅" := <a class="idref" href="zf.zfc.Axioms.html#Vide"><span class="id" title="definition">Vide</span></a> : <span class="id" title="var">ens_scope</span>.<br/>
+<span class="id" title="keyword">Notation</span> <a id="a8f609adb203096d1864dd7da6384359" class="idref" href="#a8f609adb203096d1864dd7da6384359"><span class="id" title="notation">&quot;</span></a>'ω'" := <a class="idref" href="zf.zfc.Omega.html#Omega"><span class="id" title="definition">Omega</span></a> : <span class="id" title="var">ens_scope</span>.<br/>
+<span class="id" title="keyword">Notation</span> <a id="56c70c5580d7e0ebbc02994cf0c72d9e" class="idref" href="#56c70c5580d7e0ebbc02994cf0c72d9e"><span class="id" title="notation">&quot;</span></a>x ≃ y" := (<a class="idref" href="zf.zfc.Sets.html#EQ"><span class="id" title="definition">EQ</span></a> <span class="id" title="var">x</span> <span class="id" title="var">y</span>) (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 70, <span class="id" title="keyword">no</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">ens_scope</span>.<br/>
+<span class="id" title="keyword">Notation</span> <a id="6622d4e42cd518b40d6aaf153e8e381d" class="idref" href="#6622d4e42cd518b40d6aaf153e8e381d"><span class="id" title="notation">&quot;</span></a>x ∈ y" := (<a class="idref" href="zf.zfc.Sets.html#IN"><span class="id" title="definition">IN</span></a> <span class="id" title="var">x</span> <span class="id" title="var">y</span>) (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 70, <span class="id" title="keyword">no</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">ens_scope</span>.<br/>
+<span class="id" title="keyword">Notation</span> <a id="c78e7173a83b8b5e89087a0699aa1ad9" class="idref" href="#c78e7173a83b8b5e89087a0699aa1ad9"><span class="id" title="notation">&quot;</span></a>x ⊆ y" := (<a class="idref" href="zf.zfc.Sets.html#INC"><span class="id" title="definition">INC</span></a> <span class="id" title="var">x</span> <span class="id" title="var">y</span>) (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 70, <span class="id" title="keyword">no</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">ens_scope</span>.<br/>
+<span class="id" title="keyword">Notation</span> <a id="f1f1630bbd8c0c1443fd24ec519dc35d" class="idref" href="#f1f1630bbd8c0c1443fd24ec519dc35d"><span class="id" title="notation">&quot;</span></a>⋃ E" := (<a class="idref" href="zf.zfc.Axioms.html#Union"><span class="id" title="definition">Union</span></a> <span class="id" title="var">E</span>) (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 35, <span class="id" title="tactic">right</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">ens_scope</span>.<br/>
+<span class="id" title="keyword">Notation</span> <a id="bd2b685c589dfd0854045be0177b4cc3" class="idref" href="#bd2b685c589dfd0854045be0177b4cc3"><span class="id" title="notation">&quot;</span></a>⋂ E" := (<a class="idref" href="zf.zfc.Axioms.html#Inter"><span class="id" title="definition">Inter</span></a> <span class="id" title="var">E</span>) (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 35, <span class="id" title="tactic">right</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">ens_scope</span>.<br/>
+<span class="id" title="keyword">Notation</span> <a id="1b847164c41d70e4885c32778a59f395" class="idref" href="#1b847164c41d70e4885c32778a59f395"><span class="id" title="notation">&quot;</span></a>{| x |}" := (<a class="idref" href="zf.zfc.Axioms.html#Sing"><span class="id" title="definition">Sing</span></a> <span class="id" title="var">x</span>) (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 0) : <span class="id" title="var">ens_scope</span>.<br/>
+<span class="id" title="keyword">Notation</span> <a id="b634c5dc2307a35818113c0a28f1c71d" class="idref" href="#b634c5dc2307a35818113c0a28f1c71d"><span class="id" title="notation">&quot;</span></a>{| x ; y |}" := (<a class="idref" href="zf.zfc.Axioms.html#Paire"><span class="id" title="definition">Paire</span></a> <span class="id" title="var">x</span> <span class="id" title="var">y</span>) (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 0) : <span class="id" title="var">ens_scope</span>.<br/>
+<span class="id" title="keyword">Notation</span> <a id="3fe365dce6677aca0d17120cf8f53e84" class="idref" href="#3fe365dce6677aca0d17120cf8f53e84"><span class="id" title="notation">&quot;</span></a>⟨ x , y ⟩" := (<a class="idref" href="zf.zfc.Cartesian.html#Couple"><span class="id" title="definition">Couple</span></a> <span class="id" title="var">x</span> <span class="id" title="var">y</span>) (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 0) : <span class="id" title="var">ens_scope</span>.<br/>
+
+<br/>
+<span class="id" title="keyword">Notation</span> <a id="bab51efefe0f9e4d114f6dd92e3de8f4" class="idref" href="#bab51efefe0f9e4d114f6dd92e3de8f4"><span class="id" title="notation">&quot;</span></a>⟨ a , b , c ⟩" :=<br/>
+&nbsp;&nbsp;(<a class="idref" href="zf.zfc.Cartesian.html#Couple"><span class="id" title="definition">Couple</span></a> <span class="id" title="var">a</span> (<a class="idref" href="zf.zfc.Cartesian.html#Couple"><span class="id" title="definition">Couple</span></a> <span class="id" title="var">b</span> <span class="id" title="var">c</span>)) (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 0) : <span class="id" title="var">ens_scope</span>.</div>
+
+<div class="doc">
+<a id="lab25"></a><h2 class="section">Binders: separation, unions and function spaces</h2>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Notation</span> <a id="e9e70d1c6d6d9f6f199552955639e8ec" class="idref" href="#e9e70d1c6d6d9f6f199552955639e8ec"><span class="id" title="notation">&quot;</span></a>⦃ x ∈ E | P ⦄" := (<a class="idref" href="zf.zfc.Axioms.html#Comp"><span class="id" title="definition">Comp</span></a> <span class="id" title="var">E</span> (<span class="id" title="keyword">fun</span> <a id="x:1" class="idref" href="#x:1"><span class="id" title="binder">x</span></a> ⇒ <span class="id" title="var">P</span>))<br/>
+&nbsp;&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 0, <span class="id" title="var">x</span> <span class="id" title="var">name</span>, <span class="id" title="var">E</span> <span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 90, <span class="id" title="var">P</span> <span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 99) : <span class="id" title="var">ens_scope</span>.<br/>
+
+<br/>
+<span class="id" title="keyword">Notation</span> <a id="1c07653fb4ee53dd644a67df9f8e45e6" class="idref" href="#1c07653fb4ee53dd644a67df9f8e45e6"><span class="id" title="notation">&quot;</span></a>x ∩ y" :=<br/>
+&nbsp;&nbsp;(<a class="idref" href="zf.ens.EnsDefs.html#BinInter"><span class="id" title="definition">BinInter</span></a> <span class="id" title="var">x</span> <span class="id" title="var">y</span>) (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 50, <span class="id" title="tactic">left</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">ens_scope</span>.<br/>
+<span class="id" title="keyword">Notation</span> <a id="149ca489a7c2409b6a0a3cb50ee93950" class="idref" href="#149ca489a7c2409b6a0a3cb50ee93950"><span class="id" title="notation">&quot;</span></a>x ∪ y" :=<br/>
+&nbsp;&nbsp;(<a class="idref" href="zf.ens.EnsDefs.html#BinUnion"><span class="id" title="definition">BinUnion</span></a> <span class="id" title="var">x</span> <span class="id" title="var">y</span>) (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 50, <span class="id" title="tactic">left</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">ens_scope</span>.<br/>
+
+<br/>
+<span class="id" title="keyword">Notation</span> <a id="01a6b4687c3c3be2f8832855ba47c934" class="idref" href="#01a6b4687c3c3be2f8832855ba47c934"><span class="id" title="notation">&quot;</span></a>x ← E ;; F" := (<a class="idref" href="zf.ens.EnsDefs.html#iUnion"><span class="id" title="definition">iUnion</span></a> <span class="id" title="var">E</span> (<span class="id" title="keyword">fun</span> <a id="x:2" class="idref" href="#x:2"><span class="id" title="binder">x</span></a> ⇒ <span class="id" title="var">F</span>))<br/>
+&nbsp;&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 61, <span class="id" title="var">E</span> <span class="id" title="tactic">at</span> <span class="id" title="var">next</span> <span class="id" title="keyword">level</span>, <span class="id" title="tactic">right</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">ens_scope</span>.<br/>
+
+<br/>
+<span class="id" title="keyword">Notation</span> <a id="74884f5bc77af48039f912e6215b9754" class="idref" href="#74884f5bc77af48039f912e6215b9754"><span class="id" title="notation">&quot;</span></a>'Π[' x ∈ A ] B" := (<a class="idref" href="zf.ens.EnsDefs.html#Pi"><span class="id" title="definition">Pi</span></a> <span class="id" title="var">A</span> (<span class="id" title="keyword">fun</span> <a id="x:3" class="idref" href="#x:3"><span class="id" title="binder">x</span></a> ⇒ <span class="id" title="var">B</span>))<br/>
+&nbsp;&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 200, <span class="id" title="var">x</span> <span class="id" title="var">ident</span>, <span class="id" title="var">A</span> <span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 90, <span class="id" title="tactic">right</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">ens_scope</span>.<br/>
+
+<br/>
+<span class="id" title="keyword">Notation</span> <a id="e6cf604db95ff6dedd10960b90fbe8d7" class="idref" href="#e6cf604db95ff6dedd10960b90fbe8d7"><span class="id" title="notation">&quot;</span></a>''⟨' x , y '⟩' ← E ;; F" := (<a class="idref" href="zf.ens.EnsDefs.html#iUnion_pat"><span class="id" title="definition">iUnion_pat</span></a> <span class="id" title="var">E</span> (<span class="id" title="keyword">fun</span> <a id="x:4" class="idref" href="#x:4"><span class="id" title="binder">x</span></a> <a id="y:5" class="idref" href="#y:5"><span class="id" title="binder">y</span></a> ⇒ <span class="id" title="var">F</span>))<br/>
+&nbsp;&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 61, <span class="id" title="var">x</span> <span class="id" title="var">name</span>, <span class="id" title="var">y</span> <span class="id" title="var">name</span>, <span class="id" title="var">E</span> <span class="id" title="tactic">at</span> <span class="id" title="var">next</span> <span class="id" title="keyword">level</span>, <span class="id" title="tactic">right</span> <span class="id" title="keyword">associativity</span>)<br/>
+&nbsp;&nbsp;: <span class="id" title="var">ens_scope</span>.</div>
+</div>
+
+<div id="footer">
+<a href="toc.html">Contents</a> · <a href="identifiers.html">Index</a> ·
+generated by <a href="https://rocq-prover.org/">rocqdoc</a>
+</div>
+
+</div>
+
+<script>
+// Open or close every proof on the page.
+(function () {
+  var button = document.getElementById("toggle-proofs");
+  var proofs = document.querySelectorAll("details.proof");
+  if (!button) return;
+  if (proofs.length === 0) { button.hidden = true; return; }
+  var open = false;
+  button.addEventListener("click", function () {
+    open = !open;
+    proofs.forEach(function (d) { d.open = open; });
+    button.textContent = open ? "Hide proofs" : "Show proofs";
+  });
+})();
+</script>
+
+</body>
+</html>

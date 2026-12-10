@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="coqdoc.css" rel="stylesheet" type="text/css" />
+<title>rocq-sets</title>
+</head>
+
+<body>
+
+<div id="page">
+
+<div id="header">
+<a class="brand" href="toc.html">rocq-sets</a>
+<span class="tagline">ZF-style set theory in Rocq</span>
+<nav>
+<a href="toc.html">Contents</a>
+<a href="zf.Overview.html">Overview</a>
+<a href="zf.examples.STLC.html">Tutorial: STLC</a>
+<a href="zf.examples.CC.html">Tutorial: CC</a>
+<a href="identifiers.html">Index</a>
+<button id="toggle-proofs" type="button">Show proofs</button>
+</nav>
+</div>
+
+<div id="main">
+<h1 class="libtitle">zf.examples.STLC</h1>
+
+
+
+<div class="doc">
+<a id="lab151"></a><h1 class="section">A set-theoretic semantics for the simply typed λ-calculus</h1>
+
+
+<div class="paragraph"> </div>
+
+    This tutorial shows how to use the <span class="inlinecode"><span class="id" title="var">zf</span></span> library to give a <i>denotational
+    semantics in sets</i> to a small programming language: the simply typed
+    λ-calculus with natural numbers.
+
+<div class="paragraph"> </div>
+
+    The recipe is the textbook one:
+
+<div class="paragraph"> </div>
+
+<ul class="doclist">
+<li> a type denotes a set;
+
+</li>
+<li> a term denotes an element of the set its type denotes;
+
+</li>
+<li> a function type denotes the set of <i>all</i> set-theoretic functions between
+      two sets, and a λ-abstraction denotes its graph, a set of ordered pairs.
+
+</li>
+</ul>
+
+<div class="paragraph"> </div>
+
+    The library provides the sets.  Because <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#ZFSet"><span class="id" title="definition">ZFSet</span></a></span> is a quotient, equality of
+    denotations is Rocq's ordinary equality <span class="inlinecode">=</span>, so the equations of the model
+    can be used with <span class="inlinecode"><span class="id" title="tactic">rewrite</span></span>.
+
+<div class="paragraph"> </div>
+
+<a id="lab152"></a><h2 class="section">Setup</h2>
+
+
+<div class="paragraph"> </div>
+
+    <span class="inlinecode"><span class="id" title="library">ZFSets</span></span> is the umbrella module: it exports the type <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#ZFSet"><span class="id" title="definition">ZFSet</span></a></span>, the
+    set-formers, their laws, and the notations (<span class="inlinecode">∈</span>, <span class="inlinecode">⊆</span>, <span class="inlinecode">⟨<span class="id" title="var">a</span>,</span> <span class="inlinecode"><span class="id" title="var">b</span>⟩</span>, <span class="inlinecode">ω</span>, …). 
+</div>
+<div class="code">
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="zf.ZFSets.html#"><span class="id" title="library">zf.ZFSets</span></a>.<br/>
+
+<br/>
+<span class="id" title="keyword">Open</span> <span class="id" title="keyword">Scope</span> <span class="id" title="var">zf_scope</span>.</div>
+
+<div class="doc">
+The library declares <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#natZ"><span class="id" title="definition">natZ</span></a></span> <span class="inlinecode">:</span> <span class="inlinecode"><a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a></span> <span class="inlinecode">→</span> <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#ZFSet"><span class="id" title="definition">ZFSet</span></a></span>, the embedding of Rocq's numbers
+    into <span class="inlinecode">ω</span>, as a coercion.  We ask Rocq to display it, so that the goals below
+    distinguish a number from the set that represents it. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Set Printing Coercions</span>.</div>
+
+<div class="doc">
+<a id="lab153"></a><h2 class="section">Well-scoped syntax</h2>
+
+
+<div class="paragraph"> </div>
+
+    Variables are de Bruijn indices, and the syntax is <i>well scoped</i>: the type
+    <span class="inlinecode"><a class="idref" href="zf.examples.CC.html#tm"><span class="id" title="inductive">tm</span></a></span> <span class="inlinecode"><span class="id" title="var">n</span></span> contains the terms with at most <span class="inlinecode"><span class="id" title="var">n</span></span> free variables, so an
+    out-of-range index cannot be written down.
+
+<div class="paragraph"> </div>
+
+    A variable of a term in <span class="inlinecode"><a class="idref" href="zf.examples.CC.html#tm"><span class="id" title="inductive">tm</span></a></span> <span class="inlinecode"><span class="id" title="var">n</span></span> is an element of <span class="inlinecode"><a class="idref" href="zf.examples.CC.html#fin"><span class="id" title="definition">fin</span></a></span> <span class="inlinecode"><span class="id" title="var">n</span></span>, a type with
+    exactly <span class="inlinecode"><span class="id" title="var">n</span></span> elements: <span class="inlinecode"><a class="idref" href="zf.examples.CC.html#fin"><span class="id" title="definition">fin</span></a></span> <span class="inlinecode">0</span> is empty, and <span class="inlinecode"><a class="idref" href="zf.examples.CC.html#fin"><span class="id" title="definition">fin</span></a></span> <span class="inlinecode">(<a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a></span> <span class="inlinecode"><span class="id" title="var">n</span>)</span> has one more
+    element than <span class="inlinecode"><a class="idref" href="zf.examples.CC.html#fin"><span class="id" title="definition">fin</span></a></span> <span class="inlinecode"><span class="id" title="var">n</span></span>: <span class="inlinecode"><a class="idref" href="zf.examples.CC.html#var_zero"><span class="id" title="definition">var_zero</span></a></span>, the most recently bound variable. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Fixpoint</span> <a id="fin" class="idref" href="#fin"><span class="id" title="definition">fin</span></a> (<a id="n:1" class="idref" href="#n:1"><span class="id" title="binder">n</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) : <span class="id" title="keyword">Type</span> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="zf.examples.STLC.html#n:1"><span class="id" title="variable">n</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| 0   ⇒ <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#False"><span class="id" title="inductive">False</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> <span class="id" title="var">m</span> ⇒ <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#option"><span class="id" title="inductive">option</span></a> (<a class="idref" href="zf.examples.STLC.html#fin:2"><span class="id" title="definition">fin</span></a> <span class="id" title="var">m</span>)<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/>
+
+<br/>
+<span class="id" title="keyword">Definition</span> <a id="var_zero" class="idref" href="#var_zero"><span class="id" title="definition">var_zero</span></a> {<a id="n:4" class="idref" href="#n:4"><span class="id" title="binder">n</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>} : <a class="idref" href="zf.examples.STLC.html#fin"><span class="id" title="definition">fin</span></a> (<a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> <a class="idref" href="zf.examples.STLC.html#n:4"><span class="id" title="variable">n</span></a>) := <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a>.</div>
+
+<div class="doc">
+Everything indexed by the variables in scope — typing contexts, and later
+    environments — is a function out of <span class="inlinecode"><a class="idref" href="zf.examples.CC.html#fin"><span class="id" title="definition">fin</span></a></span> <span class="inlinecode"><span class="id" title="var">n</span></span>.  Such a function is extended
+    with a value for a new variable by <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">.:</span> <span class="inlinecode">ρ</span>. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Definition</span> <a id="scons" class="idref" href="#scons"><span class="id" title="definition">scons</span></a> {<a id="X:5" class="idref" href="#X:5"><span class="id" title="binder">X</span></a> : <span class="id" title="keyword">Type</span>} {<a id="n:6" class="idref" href="#n:6"><span class="id" title="binder">n</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>} (<a id="x:7" class="idref" href="#x:7"><span class="id" title="binder">x</span></a> : <a class="idref" href="zf.examples.STLC.html#X:5"><span class="id" title="variable">X</span></a>) (<a id="912f528bcc2a3307968970578885417a" class="idref" href="#912f528bcc2a3307968970578885417a"><span class="id" title="binder">ρ</span></a> : <a class="idref" href="zf.examples.STLC.html#fin"><span class="id" title="definition">fin</span></a> <a class="idref" href="zf.examples.STLC.html#n:6"><span class="id" title="variable">n</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.examples.STLC.html#X:5"><span class="id" title="variable">X</span></a>)<br/>
+&nbsp;&nbsp;: <a class="idref" href="zf.examples.STLC.html#fin"><span class="id" title="definition">fin</span></a> (<a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> <a class="idref" href="zf.examples.STLC.html#n:6"><span class="id" title="variable">n</span></a>) <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.examples.STLC.html#X:5"><span class="id" title="variable">X</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">fun</span> <a id="i:9" class="idref" href="#i:9"><span class="id" title="binder">i</span></a> ⇒ <span class="id" title="keyword">match</span> <a class="idref" href="zf.examples.STLC.html#i:9"><span class="id" title="variable">i</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#None"><span class="id" title="constructor">None</span></a>   ⇒ <a class="idref" href="zf.examples.STLC.html#x:7"><span class="id" title="variable">x</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#Some"><span class="id" title="constructor">Some</span></a> <span class="id" title="var">j</span> ⇒ <a class="idref" href="zf.examples.STLC.html#912f528bcc2a3307968970578885417a"><span class="id" title="variable">ρ</span></a> <span class="id" title="var">j</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/>
+
+<br/>
+<span class="id" title="keyword">Notation</span> <a id=":::x_'.:'_x" class="idref" href="#:::x_'.:'_x"><span class="id" title="notation">&quot;</span></a>x .: ρ" := (<a class="idref" href="zf.examples.STLC.html#scons"><span class="id" title="definition">scons</span></a> <span class="id" title="var">x</span> ρ) (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 55, ρ <span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 56, <span class="id" title="tactic">right</span> <span class="id" title="keyword">associativity</span>).</div>
+
+<div class="doc">
+Types are the natural numbers and function types. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Inductive</span> <a id="ty" class="idref" href="#ty"><span class="id" title="definition, inductive"><span id="ty_rect" class="id"><span id="ty_ind" class="id"><span id="ty_rec" class="id"><span id="ty_sind" class="id">ty</span></span></span></span></span></a> : <span class="id" title="keyword">Type</span> :=<br/>
+| <a id="TNat" class="idref" href="#TNat"><span class="id" title="constructor">TNat</span></a> : <a class="idref" href="zf.examples.STLC.html#ty:11"><span class="id" title="inductive">ty</span></a><br/>
+| <a id="TArr" class="idref" href="#TArr"><span class="id" title="constructor">TArr</span></a> : <a class="idref" href="zf.examples.STLC.html#ty:11"><span class="id" title="inductive">ty</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.examples.STLC.html#ty:11"><span class="id" title="inductive">ty</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.examples.STLC.html#ty:11"><span class="id" title="inductive">ty</span></a>.</div>
+
+<div class="doc">
+Besides the λ-calculus proper, terms include numeric literals and addition,
+    so that programs can compute something.  The body of <span class="inlinecode"><a class="idref" href="zf.examples.CC.html#lam"><span class="id" title="constructor">lam</span></a></span> has one more
+    variable in scope. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Inductive</span> <a id="tm" class="idref" href="#tm"><span class="id" title="definition, inductive"><span id="tm_rect" class="id"><span id="tm_ind" class="id"><span id="tm_rec" class="id"><span id="tm_sind" class="id">tm</span></span></span></span></span></a> (<a id="n:13" class="idref" href="#n:13"><span class="id" title="binder">n</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) : <span class="id" title="keyword">Type</span> :=<br/>
+| <a id="var" class="idref" href="#var"><span class="id" title="constructor">var</span></a> : <a class="idref" href="zf.examples.STLC.html#fin"><span class="id" title="definition">fin</span></a> <a class="idref" href="zf.examples.STLC.html#n:13"><span class="id" title="variable">n</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.examples.STLC.html#tm:14"><span class="id" title="inductive">tm</span></a> <a class="idref" href="zf.examples.STLC.html#n:13"><span class="id" title="variable">n</span></a><br/>
+| <a id="lam" class="idref" href="#lam"><span class="id" title="constructor">lam</span></a> : <a class="idref" href="zf.examples.STLC.html#ty"><span class="id" title="inductive">ty</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.examples.STLC.html#tm:14"><span class="id" title="inductive">tm</span></a> (<a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> <a class="idref" href="zf.examples.STLC.html#n:13"><span class="id" title="variable">n</span></a>) <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.examples.STLC.html#tm:14"><span class="id" title="inductive">tm</span></a> <a class="idref" href="zf.examples.STLC.html#n:13"><span class="id" title="variable">n</span></a><br/>
+| <a id="app" class="idref" href="#app"><span class="id" title="constructor">app</span></a> : <a class="idref" href="zf.examples.STLC.html#tm:14"><span class="id" title="inductive">tm</span></a> <a class="idref" href="zf.examples.STLC.html#n:13"><span class="id" title="variable">n</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.examples.STLC.html#tm:14"><span class="id" title="inductive">tm</span></a> <a class="idref" href="zf.examples.STLC.html#n:13"><span class="id" title="variable">n</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.examples.STLC.html#tm:14"><span class="id" title="inductive">tm</span></a> <a class="idref" href="zf.examples.STLC.html#n:13"><span class="id" title="variable">n</span></a><br/>
+| <a id="lit" class="idref" href="#lit"><span class="id" title="constructor">lit</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.examples.STLC.html#tm:14"><span class="id" title="inductive">tm</span></a> <a class="idref" href="zf.examples.STLC.html#n:13"><span class="id" title="variable">n</span></a><br/>
+| <a id="add" class="idref" href="#add"><span class="id" title="constructor">add</span></a> : <a class="idref" href="zf.examples.STLC.html#tm:14"><span class="id" title="inductive">tm</span></a> <a class="idref" href="zf.examples.STLC.html#n:13"><span class="id" title="variable">n</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.examples.STLC.html#tm:14"><span class="id" title="inductive">tm</span></a> <a class="idref" href="zf.examples.STLC.html#n:13"><span class="id" title="variable">n</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.examples.STLC.html#tm:14"><span class="id" title="inductive">tm</span></a> <a class="idref" href="zf.examples.STLC.html#n:13"><span class="id" title="variable">n</span></a>.<br/>
+
+<br/>
+<span class="id" title="keyword">Arguments</span> <a class="idref" href="zf.examples.STLC.html#var"><span class="id" title="constructor">var</span></a> {<span class="id" title="var">n</span>}.<br/>
+<span class="id" title="keyword">Arguments</span> <a class="idref" href="zf.examples.STLC.html#lam"><span class="id" title="constructor">lam</span></a> {<span class="id" title="var">n</span>}.<br/>
+<span class="id" title="keyword">Arguments</span> <a class="idref" href="zf.examples.STLC.html#app"><span class="id" title="constructor">app</span></a> {<span class="id" title="var">n</span>}.<br/>
+<span class="id" title="keyword">Arguments</span> <a class="idref" href="zf.examples.STLC.html#lit"><span class="id" title="constructor">lit</span></a> {<span class="id" title="var">n</span>}.<br/>
+<span class="id" title="keyword">Arguments</span> <a class="idref" href="zf.examples.STLC.html#add"><span class="id" title="constructor">add</span></a> {<span class="id" title="var">n</span>}.</div>
+
+<div class="doc">
+A typing context gives a type to each variable in scope. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Definition</span> <a id="ctx" class="idref" href="#ctx"><span class="id" title="definition">ctx</span></a> (<a id="n:16" class="idref" href="#n:16"><span class="id" title="binder">n</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) : <span class="id" title="keyword">Type</span> := <a class="idref" href="zf.examples.STLC.html#fin"><span class="id" title="definition">fin</span></a> <a class="idref" href="zf.examples.STLC.html#n:16"><span class="id" title="variable">n</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.examples.STLC.html#ty"><span class="id" title="inductive">ty</span></a>.</div>
+
+<div class="doc">
+The typing judgement <span class="inlinecode"><span class="id" title="var">Γ</span></span> <span class="inlinecode">⊢</span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode">:</span> <span class="inlinecode"><span class="id" title="var">A</span></span> says that the term <span class="inlinecode"><span class="id" title="var">t</span></span> has type <span class="inlinecode"><span class="id" title="var">A</span></span>
+    in context <span class="inlinecode"><span class="id" title="var">Γ</span></span>. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Reserved Notation</span> &quot;Γ ⊢ t : A" (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 70, <span class="id" title="var">t</span> <span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 99).<br/>
+
+<br/>
+<span class="id" title="keyword">Inductive</span> <a id="has_type" class="idref" href="#has_type"><span class="id" title="definition, inductive"><span id="has_type_ind" class="id"><span id="has_type_sind" class="id">has_type</span></span></span></a> {<a id="n:17" class="idref" href="#n:17"><span class="id" title="binder">n</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>} (<a id="f0fc26962fbc1476a5f5245f565ffb72" class="idref" href="#f0fc26962fbc1476a5f5245f565ffb72"><span class="id" title="binder">Γ</span></a> : <a class="idref" href="zf.examples.STLC.html#ctx"><span class="id" title="definition">ctx</span></a> <a class="idref" href="zf.examples.STLC.html#n:17"><span class="id" title="variable">n</span></a>) : <a class="idref" href="zf.examples.STLC.html#tm"><span class="id" title="inductive">tm</span></a> <span class="id" title="var">n</span> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.examples.STLC.html#ty"><span class="id" title="inductive">ty</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <span class="id" title="keyword">Prop</span> :=<br/>
+| <a id="T_var" class="idref" href="#T_var"><span class="id" title="constructor">T_var</span></a> : <span class="id" title="keyword">∀</span> <a id="i:21" class="idref" href="#i:21"><span class="id" title="binder">i</span></a>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="zf.examples.STLC.html#f0fc26962fbc1476a5f5245f565ffb72"><span class="id" title="variable">Γ</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">⊢</span></a> <a class="idref" href="zf.examples.STLC.html#var"><span class="id" title="constructor">var</span></a> <a class="idref" href="zf.examples.STLC.html#i:21"><span class="id" title="variable">i</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">:</span></a> <a class="idref" href="zf.examples.STLC.html#f0fc26962fbc1476a5f5245f565ffb72"><span class="id" title="variable">Γ</span></a> <a class="idref" href="zf.examples.STLC.html#i:21"><span class="id" title="variable">i</span></a><br/>
+| <a id="T_lam" class="idref" href="#T_lam"><span class="id" title="constructor">T_lam</span></a> : <span class="id" title="keyword">∀</span> <a id="A:22" class="idref" href="#A:22"><span class="id" title="binder">A</span></a> <a id="B:23" class="idref" href="#B:23"><span class="id" title="binder">B</span></a> <a id="t:24" class="idref" href="#t:24"><span class="id" title="binder">t</span></a>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="zf.examples.STLC.html#A:22"><span class="id" title="variable">A</span></a> <a class="idref" href="zf.examples.STLC.html#:::x_'.:'_x"><span class="id" title="notation">.:</span></a> <a class="idref" href="zf.examples.STLC.html#f0fc26962fbc1476a5f5245f565ffb72"><span class="id" title="variable">Γ</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">⊢</span></a> <a class="idref" href="zf.examples.STLC.html#t:24"><span class="id" title="variable">t</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">:</span></a> <a class="idref" href="zf.examples.STLC.html#B:23"><span class="id" title="variable">B</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="zf.examples.STLC.html#f0fc26962fbc1476a5f5245f565ffb72"><span class="id" title="variable">Γ</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">⊢</span></a> <a class="idref" href="zf.examples.STLC.html#lam"><span class="id" title="constructor">lam</span></a> <a class="idref" href="zf.examples.STLC.html#A:22"><span class="id" title="variable">A</span></a> <a class="idref" href="zf.examples.STLC.html#t:24"><span class="id" title="variable">t</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">:</span></a> <a class="idref" href="zf.examples.STLC.html#TArr"><span class="id" title="constructor">TArr</span></a> <a class="idref" href="zf.examples.STLC.html#A:22"><span class="id" title="variable">A</span></a> <a class="idref" href="zf.examples.STLC.html#B:23"><span class="id" title="variable">B</span></a><br/>
+| <a id="T_app" class="idref" href="#T_app"><span class="id" title="constructor">T_app</span></a> : <span class="id" title="keyword">∀</span> <a id="A:25" class="idref" href="#A:25"><span class="id" title="binder">A</span></a> <a id="B:26" class="idref" href="#B:26"><span class="id" title="binder">B</span></a> <a id="t:27" class="idref" href="#t:27"><span class="id" title="binder">t</span></a> <a id="u:28" class="idref" href="#u:28"><span class="id" title="binder">u</span></a>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="zf.examples.STLC.html#f0fc26962fbc1476a5f5245f565ffb72"><span class="id" title="variable">Γ</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">⊢</span></a> <a class="idref" href="zf.examples.STLC.html#t:27"><span class="id" title="variable">t</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">:</span></a> <a class="idref" href="zf.examples.STLC.html#TArr"><span class="id" title="constructor">TArr</span></a> <a class="idref" href="zf.examples.STLC.html#A:25"><span class="id" title="variable">A</span></a> <a class="idref" href="zf.examples.STLC.html#B:26"><span class="id" title="variable">B</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="zf.examples.STLC.html#f0fc26962fbc1476a5f5245f565ffb72"><span class="id" title="variable">Γ</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">⊢</span></a> <a class="idref" href="zf.examples.STLC.html#u:28"><span class="id" title="variable">u</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">:</span></a> <a class="idref" href="zf.examples.STLC.html#A:25"><span class="id" title="variable">A</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="zf.examples.STLC.html#f0fc26962fbc1476a5f5245f565ffb72"><span class="id" title="variable">Γ</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">⊢</span></a> <a class="idref" href="zf.examples.STLC.html#app"><span class="id" title="constructor">app</span></a> <a class="idref" href="zf.examples.STLC.html#t:27"><span class="id" title="variable">t</span></a> <a class="idref" href="zf.examples.STLC.html#u:28"><span class="id" title="variable">u</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">:</span></a> <a class="idref" href="zf.examples.STLC.html#B:26"><span class="id" title="variable">B</span></a><br/>
+| <a id="T_lit" class="idref" href="#T_lit"><span class="id" title="constructor">T_lit</span></a> : <span class="id" title="keyword">∀</span> <a id="k:29" class="idref" href="#k:29"><span class="id" title="binder">k</span></a>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="zf.examples.STLC.html#f0fc26962fbc1476a5f5245f565ffb72"><span class="id" title="variable">Γ</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">⊢</span></a> <a class="idref" href="zf.examples.STLC.html#lit"><span class="id" title="constructor">lit</span></a> <a class="idref" href="zf.examples.STLC.html#k:29"><span class="id" title="variable">k</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">:</span></a> <a class="idref" href="zf.examples.STLC.html#TNat"><span class="id" title="constructor">TNat</span></a><br/>
+| <a id="T_add" class="idref" href="#T_add"><span class="id" title="constructor">T_add</span></a> : <span class="id" title="keyword">∀</span> <a id="t:30" class="idref" href="#t:30"><span class="id" title="binder">t</span></a> <a id="u:31" class="idref" href="#u:31"><span class="id" title="binder">u</span></a>,<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="zf.examples.STLC.html#f0fc26962fbc1476a5f5245f565ffb72"><span class="id" title="variable">Γ</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">⊢</span></a> <a class="idref" href="zf.examples.STLC.html#t:30"><span class="id" title="variable">t</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">:</span></a> <a class="idref" href="zf.examples.STLC.html#TNat"><span class="id" title="constructor">TNat</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="zf.examples.STLC.html#f0fc26962fbc1476a5f5245f565ffb72"><span class="id" title="variable">Γ</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">⊢</span></a> <a class="idref" href="zf.examples.STLC.html#u:31"><span class="id" title="variable">u</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">:</span></a> <a class="idref" href="zf.examples.STLC.html#TNat"><span class="id" title="constructor">TNat</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<a class="idref" href="zf.examples.STLC.html#f0fc26962fbc1476a5f5245f565ffb72"><span class="id" title="variable">Γ</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">⊢</span></a> <a class="idref" href="zf.examples.STLC.html#add"><span class="id" title="constructor">add</span></a> <a class="idref" href="zf.examples.STLC.html#t:30"><span class="id" title="variable">t</span></a> <a class="idref" href="zf.examples.STLC.html#u:31"><span class="id" title="variable">u</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">:</span></a> <a class="idref" href="zf.examples.STLC.html#TNat"><span class="id" title="constructor">TNat</span></a><br/>
+<span class="id" title="keyword">where</span> <a id="8f800003c5c18bd4e5a8078841b62512" class="idref" href="#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">&quot;</span></a>Γ ⊢ t : A" := (<a class="idref" href="zf.examples.STLC.html#has_type:20"><span class="id" title="inductive">has_type</span></a> <span class="id" title="var">Γ</span> <span class="id" title="var">t</span> <span class="id" title="var">A</span>).</div>
+
+<div class="doc">
+<a id="lab154"></a><h2 class="section">Types denote sets</h2>
+
+
+<div class="paragraph"> </div>
+
+    We write <span class="inlinecode">⦉</span> <span class="inlinecode"><span class="id" title="var">A</span></span> <span class="inlinecode">⦊</span> for the set that the type <span class="inlinecode"><span class="id" title="var">A</span></span> denotes.
+
+<div class="paragraph"> </div>
+
+    The type of numbers denotes <span class="inlinecode">ω</span>, the set of natural numbers.  A function
+    type denotes a <i>function space</i>.  The library's <span class="inlinecode"><a class="idref" href="zf.quot.ZFDefs.html#Pi"><span class="id" title="definition">Pi</span></a></span> <span class="inlinecode"><span class="id" title="var">A</span></span> <span class="inlinecode"><span class="id" title="var">B</span></span> is the set of
+    total functional graphs from a set <span class="inlinecode"><span class="id" title="var">A</span></span> into a family <span class="inlinecode"><span class="id" title="var">B</span></span> of sets indexed
+    by <span class="inlinecode"><span class="id" title="var">A</span></span>.  The simply typed λ-calculus has no dependency, so we only need
+    the case of a constant family, for which the library provides the
+    notation <span class="inlinecode"><span class="id" title="var">A</span></span> <span class="inlinecode">⇒</span> <span class="inlinecode"><span class="id" title="var">B</span></span>. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Check</span> (<span class="id" title="keyword">fun</span> <a id="A:32" class="idref" href="#A:32"><span class="id" title="binder">A</span></a> <a id="B:33" class="idref" href="#B:33"><span class="id" title="binder">B</span></a> : <a class="idref" href="zf.quot.ZFSetCore.html#ZFSet"><span class="id" title="definition">ZFSet</span></a> ⇒ <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#eq_refl"><span class="id" title="constructor">eq_refl</span></a> : <a class="idref" href="zf.examples.STLC.html#A:32"><span class="id" title="variable">A</span></a> <a class="idref" href="zf.quot.ZFNotation.html#d8e918f6a932fbea8fb360d48ef6ee2f"><span class="id" title="notation">⇒</span></a> <a class="idref" href="zf.examples.STLC.html#B:33"><span class="id" title="variable">B</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="zf.quot.ZFDefs.html#Pi"><span class="id" title="definition">Pi</span></a> <a class="idref" href="zf.examples.STLC.html#A:32"><span class="id" title="variable">A</span></a> (<span class="id" title="keyword">fun</span> <span class="id" title="var">_</span> ⇒ <a class="idref" href="zf.examples.STLC.html#B:33"><span class="id" title="variable">B</span></a>)).<br/>
+
+<br/>
+<span class="id" title="keyword">Reserved Notation</span> &quot;⦉ A ⦊" (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 0, <span class="id" title="var">A</span> <span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 99).<br/>
+
+<br/>
+<span class="id" title="keyword">Fixpoint</span> <a id="ty_den" class="idref" href="#ty_den"><span class="id" title="definition">ty_den</span></a> (<a id="A:34" class="idref" href="#A:34"><span class="id" title="binder">A</span></a> : <a class="idref" href="zf.examples.STLC.html#ty"><span class="id" title="inductive">ty</span></a>) : <a class="idref" href="zf.quot.ZFSetCore.html#ZFSet"><span class="id" title="definition">ZFSet</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="zf.examples.STLC.html#A:34"><span class="id" title="variable">A</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="zf.examples.STLC.html#TNat"><span class="id" title="constructor">TNat</span></a>     ⇒ <a class="idref" href="zf.quot.ZFNotation.html#c973a8ea5491be62f66dae8f7ac8354e"><span class="id" title="notation">ω</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="zf.examples.STLC.html#TArr"><span class="id" title="constructor">TArr</span></a> <span class="id" title="var">A</span> <span class="id" title="var">B</span> ⇒ <a class="idref" href="zf.examples.STLC.html#c1bbb5461a3eb0a5cd3350906d868075"><span class="id" title="notation">⦉</span></a> <a class="idref" href="zf.examples.STLC.html#A:34"><span class="id" title="variable">A</span></a> <a class="idref" href="zf.examples.STLC.html#c1bbb5461a3eb0a5cd3350906d868075"><span class="id" title="notation">⦊</span></a> <a class="idref" href="zf.quot.ZFNotation.html#d8e918f6a932fbea8fb360d48ef6ee2f"><span class="id" title="notation">⇒</span></a> <a class="idref" href="zf.examples.STLC.html#c1bbb5461a3eb0a5cd3350906d868075"><span class="id" title="notation">⦉</span></a> <span class="id" title="var">B</span> <a class="idref" href="zf.examples.STLC.html#c1bbb5461a3eb0a5cd3350906d868075"><span class="id" title="notation">⦊</span></a><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+<span class="id" title="keyword">where</span> <a id="c1bbb5461a3eb0a5cd3350906d868075" class="idref" href="#c1bbb5461a3eb0a5cd3350906d868075"><span class="id" title="notation">&quot;</span></a>⦉ A ⦊" := (<a class="idref" href="zf.examples.STLC.html#ty_den:35"><span class="id" title="definition">ty_den</span></a> <span class="id" title="var">A</span>).</div>
+
+<div class="doc">
+<a id="lab155"></a><h2 class="section">Terms denote elements</h2>
+
+
+<div class="paragraph"> </div>
+
+    An <i>environment</i> gives a value (a set) to each variable in scope.
+    Environments are ordinary Rocq functions: only the <i>values</i> of the object
+    language live in the set theory, not its syntax or its bookkeeping. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Definition</span> <a id="env" class="idref" href="#env"><span class="id" title="definition">env</span></a> (<a id="n:37" class="idref" href="#n:37"><span class="id" title="binder">n</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>) : <span class="id" title="keyword">Type</span> := <a class="idref" href="zf.examples.STLC.html#fin"><span class="id" title="definition">fin</span></a> <a class="idref" href="zf.examples.STLC.html#n:37"><span class="id" title="variable">n</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.quot.ZFSetCore.html#ZFSet"><span class="id" title="definition">ZFSet</span></a>.</div>
+
+<div class="doc">
+We write <span class="inlinecode">⟦</span> <span class="inlinecode"><span class="id" title="var">t</span></span> <span class="inlinecode">⟧</span> <span class="inlinecode">ρ</span> for the denotation of the term <span class="inlinecode"><span class="id" title="var">t</span></span> in the environment
+    <span class="inlinecode">ρ</span>.  It is defined by recursion on the term, using the library's
+    notations for sets.
+
+<div class="paragraph"> </div>
+
+<ul class="doclist">
+<li> A variable is looked up in the environment.  Because the syntax is well
+      scoped, the lookup is total: no default value is needed.
+
+</li>
+<li> A λ-abstraction denotes its <i>graph</i>: the set of pairs <span class="inlinecode">⟨<span class="id" title="var">a</span>,</span> <span class="inlinecode"><span class="id" title="var">b</span>⟩</span> where
+      <span class="inlinecode"><span class="id" title="var">a</span></span> ranges over the denotation of the argument type and <span class="inlinecode"><span class="id" title="var">b</span></span> is the
+      denotation of the body with <span class="inlinecode"><span class="id" title="var">a</span></span> bound.  The notation <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode">←</span> <span class="inlinecode"><span class="id" title="var">A</span></span> <span class="inlinecode">;;</span> <span class="inlinecode"><a class="idref" href="zf.zfc.Axioms.html#F"><span class="id" title="inductive">F</span></a></span> is the
+      indexed union of the sets <span class="inlinecode"><a class="idref" href="zf.zfc.Axioms.html#F"><span class="id" title="inductive">F</span></a></span>, for <span class="inlinecode"><span class="id" title="var">a</span></span> in <span class="inlinecode"><span class="id" title="var">A</span></span>.
+
+</li>
+<li> An application applies a graph to an argument: <span class="inlinecode"><span class="id" title="var">f</span></span> <span class="inlinecode">[</span> <span class="inlinecode"><span class="id" title="var">v</span></span> <span class="inlinecode">]</span> (the
+      library's <span class="inlinecode"><a class="idref" href="zf.quot.ZFDefs.html#applyFun"><span class="id" title="definition">applyFun</span></a></span>) is the <span class="inlinecode"><span class="id" title="var">b</span></span> such that <span class="inlinecode">⟨<span class="id" title="var">v</span>,</span> <span class="inlinecode"><span class="id" title="var">b</span>⟩</span> <span class="inlinecode">∈</span> <span class="inlinecode"><span class="id" title="var">f</span></span>.
+
+</li>
+<li> A literal is embedded in <span class="inlinecode">ω</span> by <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#natZ"><span class="id" title="definition">natZ</span></a></span>, and <span class="inlinecode">+</span> is the library's
+      addition on <span class="inlinecode">ω</span> (<span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#natZAdd"><span class="id" title="definition">natZAdd</span></a></span>). 
+
+</li>
+</ul>
+</div>
+<div class="code">
+<span class="id" title="keyword">Reserved Notation</span> &quot;⟦ t ⟧ ρ" (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 9, <span class="id" title="var">t</span> <span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 99, ρ <span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 9).<br/>
+
+<br/>
+<span class="id" title="keyword">Fixpoint</span> <a id="tm_den" class="idref" href="#tm_den"><span class="id" title="definition">tm_den</span></a> {<a id="n:38" class="idref" href="#n:38"><span class="id" title="binder">n</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>} (<a id="t:39" class="idref" href="#t:39"><span class="id" title="binder">t</span></a> : <a class="idref" href="zf.examples.STLC.html#tm"><span class="id" title="inductive">tm</span></a> <a class="idref" href="zf.examples.STLC.html#n:38"><span class="id" title="variable">n</span></a>) (<a id="60121a901814d5edce33b68edc4ef496" class="idref" href="#60121a901814d5edce33b68edc4ef496"><span class="id" title="binder">ρ</span></a> : <a class="idref" href="zf.examples.STLC.html#env"><span class="id" title="definition">env</span></a> <a class="idref" href="zf.examples.STLC.html#n:38"><span class="id" title="variable">n</span></a>) : <a class="idref" href="zf.quot.ZFSetCore.html#ZFSet"><span class="id" title="definition">ZFSet</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="zf.examples.STLC.html#t:39"><span class="id" title="variable">t</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="zf.examples.STLC.html#var"><span class="id" title="constructor">var</span></a> <span class="id" title="var">i</span>   ⇒ <a class="idref" href="zf.examples.STLC.html#60121a901814d5edce33b68edc4ef496"><span class="id" title="variable">ρ</span></a> <span class="id" title="var">i</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="zf.examples.STLC.html#lam"><span class="id" title="constructor">lam</span></a> <span class="id" title="var">A</span> <span class="id" title="var">t</span> ⇒ <a id="a:43" class="idref" href="#a:43"><span class="id" title="binder">a</span></a> <a class="idref" href="zf.quot.ZFNotation.html#55bde06927d3425b654fc39bf7e89040"><span class="id" title="notation">←</span></a> <a class="idref" href="zf.examples.STLC.html#c1bbb5461a3eb0a5cd3350906d868075"><span class="id" title="notation">⦉</span></a> <span class="id" title="var">A</span> <a class="idref" href="zf.examples.STLC.html#c1bbb5461a3eb0a5cd3350906d868075"><span class="id" title="notation">⦊</span></a> <a class="idref" href="zf.quot.ZFNotation.html#55bde06927d3425b654fc39bf7e89040"><span class="id" title="notation">;;</span></a> <a class="idref" href="zf.quot.ZFNotation.html#1a78ae80dce3ceeab81d51d5871298fb"><span class="id" title="notation">{|</span></a> <a class="idref" href="zf.quot.ZFNotation.html#b62a17faf9fb34bda7d72c2b77e05e58"><span class="id" title="notation">⟨</span></a> <a class="idref" href="zf.examples.STLC.html#a:43"><span class="id" title="variable">a</span></a> <a class="idref" href="zf.quot.ZFNotation.html#b62a17faf9fb34bda7d72c2b77e05e58"><span class="id" title="notation">,</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟦</span></a> <a class="idref" href="zf.examples.STLC.html#t:39"><span class="id" title="variable">t</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟧</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">(</span></a><a class="idref" href="zf.examples.STLC.html#a:43"><span class="id" title="variable">a</span></a> <a class="idref" href="zf.examples.STLC.html#:::x_'.:'_x"><span class="id" title="notation">.:</span></a> <a class="idref" href="zf.examples.STLC.html#60121a901814d5edce33b68edc4ef496"><span class="id" title="variable">ρ</span></a><a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">)</span></a> <a class="idref" href="zf.quot.ZFNotation.html#b62a17faf9fb34bda7d72c2b77e05e58"><span class="id" title="notation">⟩</span></a> <a class="idref" href="zf.quot.ZFNotation.html#1a78ae80dce3ceeab81d51d5871298fb"><span class="id" title="notation">|}</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="zf.examples.STLC.html#app"><span class="id" title="constructor">app</span></a> <span class="id" title="var">t</span> <span class="id" title="var">u</span> ⇒ <a class="idref" href="zf.quot.ZFNotation.html#15dba7c9f93be8f000546bab05361e21"><span class="id" title="notation">(</span></a><a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟦</span></a> <a class="idref" href="zf.examples.STLC.html#t:39"><span class="id" title="variable">t</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟧</span></a> <a class="idref" href="zf.examples.STLC.html#60121a901814d5edce33b68edc4ef496"><span class="id" title="variable">ρ</span></a><a class="idref" href="zf.quot.ZFNotation.html#15dba7c9f93be8f000546bab05361e21"><span class="id" title="notation">)</span></a> <a class="idref" href="zf.quot.ZFNotation.html#15dba7c9f93be8f000546bab05361e21"><span class="id" title="notation">[</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟦</span></a> <span class="id" title="var">u</span> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟧</span></a> <a class="idref" href="zf.examples.STLC.html#60121a901814d5edce33b68edc4ef496"><span class="id" title="variable">ρ</span></a> <a class="idref" href="zf.quot.ZFNotation.html#15dba7c9f93be8f000546bab05361e21"><span class="id" title="notation">]</span></a><br/>
+&nbsp;&nbsp;| <a class="idref" href="zf.examples.STLC.html#lit"><span class="id" title="constructor">lit</span></a> <span class="id" title="var">k</span>   ⇒ <a class="idref" href="zf.quot.ZFSetCore.html#natZ"><span class="id" title="definition">natZ</span></a> <span class="id" title="var">k</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="zf.examples.STLC.html#add"><span class="id" title="constructor">add</span></a> <span class="id" title="var">t</span> <span class="id" title="var">u</span> ⇒ <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟦</span></a> <a class="idref" href="zf.examples.STLC.html#t:39"><span class="id" title="variable">t</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟧</span></a> <a class="idref" href="zf.examples.STLC.html#60121a901814d5edce33b68edc4ef496"><span class="id" title="variable">ρ</span></a> <a class="idref" href="zf.quot.ZFNotation.html#6c3811d602dbe861bbf0ae25d53f6869"><span class="id" title="notation">+</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟦</span></a> <span class="id" title="var">u</span> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟧</span></a> <a class="idref" href="zf.examples.STLC.html#60121a901814d5edce33b68edc4ef496"><span class="id" title="variable">ρ</span></a><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span><br/>
+<span class="id" title="keyword">where</span> <a id="6926d99e5e7bee00cbfc40b8982fd3c9" class="idref" href="#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">&quot;</span></a>⟦ t ⟧ ρ" := (<a class="idref" href="zf.examples.STLC.html#tm_den:41"><span class="id" title="definition">tm_den</span></a> <span class="id" title="var">t</span> ρ).</div>
+
+<div class="doc">
+An environment <i>models</i> a context, written <span class="inlinecode">ρ</span> <span class="inlinecode">⊨</span> <span class="inlinecode"><span class="id" title="var">Γ</span></span>, when the value of
+    each variable is in the denotation of that variable's type.  Extending both
+    with a new variable preserves this. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Definition</span> <a id="env_den" class="idref" href="#env_den"><span class="id" title="definition">env_den</span></a> {<a id="n:44" class="idref" href="#n:44"><span class="id" title="binder">n</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>} (<a id="4ed02e109199bf6a9ed50eae935afb7c" class="idref" href="#4ed02e109199bf6a9ed50eae935afb7c"><span class="id" title="binder">Γ</span></a> : <a class="idref" href="zf.examples.STLC.html#ctx"><span class="id" title="definition">ctx</span></a> <a class="idref" href="zf.examples.STLC.html#n:44"><span class="id" title="variable">n</span></a>) (<a id="c8791f27ce5e57c15c7485d9f646fbc1" class="idref" href="#c8791f27ce5e57c15c7485d9f646fbc1"><span class="id" title="binder">ρ</span></a> : <a class="idref" href="zf.examples.STLC.html#env"><span class="id" title="definition">env</span></a> <a class="idref" href="zf.examples.STLC.html#n:44"><span class="id" title="variable">n</span></a>) : <span class="id" title="keyword">Prop</span> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <a id="i:47" class="idref" href="#i:47"><span class="id" title="binder">i</span></a>, <a class="idref" href="zf.examples.STLC.html#c8791f27ce5e57c15c7485d9f646fbc1"><span class="id" title="variable">ρ</span></a> <a class="idref" href="zf.examples.STLC.html#i:47"><span class="id" title="variable">i</span></a> <a class="idref" href="zf.quot.ZFNotation.html#d0327c876b129bffd9c09d2faa4e26a0"><span class="id" title="notation">∈</span></a> <a class="idref" href="zf.examples.STLC.html#c1bbb5461a3eb0a5cd3350906d868075"><span class="id" title="notation">⦉</span></a> <a class="idref" href="zf.examples.STLC.html#4ed02e109199bf6a9ed50eae935afb7c"><span class="id" title="variable">Γ</span></a> <a class="idref" href="zf.examples.STLC.html#i:47"><span class="id" title="variable">i</span></a> <a class="idref" href="zf.examples.STLC.html#c1bbb5461a3eb0a5cd3350906d868075"><span class="id" title="notation">⦊</span></a>.<br/>
+
+<br/>
+<span class="id" title="keyword">Notation</span> <a id="d50aa3cc3a68361fcdb685523acf6731" class="idref" href="#d50aa3cc3a68361fcdb685523acf6731"><span class="id" title="notation">&quot;</span></a>ρ ⊨ Γ" := (<a class="idref" href="zf.examples.STLC.html#env_den"><span class="id" title="definition">env_den</span></a> <span class="id" title="var">Γ</span> ρ) (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 70).<br/>
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a id="env_den_scons" class="idref" href="#env_den_scons"><span class="id" title="lemma">env_den_scons</span></a> : <span class="id" title="keyword">∀</span> <a id="n:48" class="idref" href="#n:48"><span class="id" title="binder">n</span></a> (<a id="2a7d14d57d603d434fd52f55a4120a0a" class="idref" href="#2a7d14d57d603d434fd52f55a4120a0a"><span class="id" title="binder">Γ</span></a> : <a class="idref" href="zf.examples.STLC.html#ctx"><span class="id" title="definition">ctx</span></a> <a class="idref" href="zf.examples.STLC.html#n:48"><span class="id" title="variable">n</span></a>) (<a id="e8d9f9e489db8f8f85a3d70724cda5f2" class="idref" href="#e8d9f9e489db8f8f85a3d70724cda5f2"><span class="id" title="binder">ρ</span></a> : <a class="idref" href="zf.examples.STLC.html#env"><span class="id" title="definition">env</span></a> <a class="idref" href="zf.examples.STLC.html#n:48"><span class="id" title="variable">n</span></a>) <a id="A:51" class="idref" href="#A:51"><span class="id" title="binder">A</span></a> <a id="a:52" class="idref" href="#a:52"><span class="id" title="binder">a</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="zf.examples.STLC.html#e8d9f9e489db8f8f85a3d70724cda5f2"><span class="id" title="variable">ρ</span></a> <a class="idref" href="zf.examples.STLC.html#d50aa3cc3a68361fcdb685523acf6731"><span class="id" title="notation">⊨</span></a> <a class="idref" href="zf.examples.STLC.html#2a7d14d57d603d434fd52f55a4120a0a"><span class="id" title="variable">Γ</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.examples.STLC.html#a:52"><span class="id" title="variable">a</span></a> <a class="idref" href="zf.quot.ZFNotation.html#d0327c876b129bffd9c09d2faa4e26a0"><span class="id" title="notation">∈</span></a> <a class="idref" href="zf.examples.STLC.html#c1bbb5461a3eb0a5cd3350906d868075"><span class="id" title="notation">⦉</span></a> <a class="idref" href="zf.examples.STLC.html#A:51"><span class="id" title="variable">A</span></a> <a class="idref" href="zf.examples.STLC.html#c1bbb5461a3eb0a5cd3350906d868075"><span class="id" title="notation">⦊</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.examples.STLC.html#a:52"><span class="id" title="variable">a</span></a> <a class="idref" href="zf.examples.STLC.html#:::x_'.:'_x"><span class="id" title="notation">.:</span></a> <a class="idref" href="zf.examples.STLC.html#e8d9f9e489db8f8f85a3d70724cda5f2"><span class="id" title="variable">ρ</span></a> <a class="idref" href="zf.examples.STLC.html#d50aa3cc3a68361fcdb685523acf6731"><span class="id" title="notation">⊨</span></a> <a class="idref" href="zf.examples.STLC.html#A:51"><span class="id" title="variable">A</span></a> <a class="idref" href="zf.examples.STLC.html#:::x_'.:'_x"><span class="id" title="notation">.:</span></a> <a class="idref" href="zf.examples.STLC.html#2a7d14d57d603d434fd52f55a4120a0a"><span class="id" title="variable">Γ</span></a>.<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">n</span> <span class="id" title="var">Γ</span> ρ <span class="id" title="var">A</span> <span class="id" title="var">a</span> <span class="id" title="var">H</span>ρ <span class="id" title="var">Ha</span> [<span class="id" title="var">i</span> |]; <span class="id" title="var">cbn</span>.<br/>
+&nbsp;&nbsp;- <span class="id" title="tactic">apply</span> <span class="id" title="var">H</span>ρ.<br/>
+&nbsp;&nbsp;- <span class="id" title="tactic">exact</span> <span class="id" title="var">Ha</span>.<br/>
+<span class="id" title="keyword">Qed</span>.</details>
+</div>
+
+<div class="doc">
+<a id="lab156"></a><h2 class="section">Soundness</h2>
+
+
+<div class="paragraph"> </div>
+
+    The model is <i>sound</i> for typing: a well-typed term denotes an element of the
+    denotation of its type.  Each case is one lemma of the library. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Theorem</span> <a id="soundness" class="idref" href="#soundness"><span class="id" title="lemma">soundness</span></a> : <span class="id" title="keyword">∀</span> <a id="n:53" class="idref" href="#n:53"><span class="id" title="binder">n</span></a> (<a id="c89e33bdbed75848428cf76e1403e603" class="idref" href="#c89e33bdbed75848428cf76e1403e603"><span class="id" title="binder">Γ</span></a> : <a class="idref" href="zf.examples.STLC.html#ctx"><span class="id" title="definition">ctx</span></a> <a class="idref" href="zf.examples.STLC.html#n:53"><span class="id" title="variable">n</span></a>) <a id="t:55" class="idref" href="#t:55"><span class="id" title="binder">t</span></a> <a id="A:56" class="idref" href="#A:56"><span class="id" title="binder">A</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="zf.examples.STLC.html#c89e33bdbed75848428cf76e1403e603"><span class="id" title="variable">Γ</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">⊢</span></a> <a class="idref" href="zf.examples.STLC.html#t:55"><span class="id" title="variable">t</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">:</span></a> <a class="idref" href="zf.examples.STLC.html#A:56"><span class="id" title="variable">A</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <a id="57f97e098f7cbe289962f63028b8af67" class="idref" href="#57f97e098f7cbe289962f63028b8af67"><span class="id" title="binder">ρ</span></a>, <a class="idref" href="zf.examples.STLC.html#57f97e098f7cbe289962f63028b8af67"><span class="id" title="variable">ρ</span></a> <a class="idref" href="zf.examples.STLC.html#d50aa3cc3a68361fcdb685523acf6731"><span class="id" title="notation">⊨</span></a> <a class="idref" href="zf.examples.STLC.html#c89e33bdbed75848428cf76e1403e603"><span class="id" title="variable">Γ</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟦</span></a> <a class="idref" href="zf.examples.STLC.html#t:55"><span class="id" title="variable">t</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟧</span></a> <a class="idref" href="zf.examples.STLC.html#57f97e098f7cbe289962f63028b8af67"><span class="id" title="variable">ρ</span></a> <a class="idref" href="zf.quot.ZFNotation.html#d0327c876b129bffd9c09d2faa4e26a0"><span class="id" title="notation">∈</span></a> <a class="idref" href="zf.examples.STLC.html#c1bbb5461a3eb0a5cd3350906d868075"><span class="id" title="notation">⦉</span></a> <a class="idref" href="zf.examples.STLC.html#A:56"><span class="id" title="variable">A</span></a> <a class="idref" href="zf.examples.STLC.html#c1bbb5461a3eb0a5cd3350906d868075"><span class="id" title="notation">⦊</span></a>.<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+&nbsp;&nbsp;<span class="id" title="tactic">induction</span> 1 <span class="id" title="keyword">as</span> [<span class="id" title="var">n</span> <span class="id" title="var">Γ</span> <span class="id" title="var">i</span> | <span class="id" title="var">n</span> <span class="id" title="var">Γ</span> <span class="id" title="var">A</span> <span class="id" title="var">B</span> <span class="id" title="var">t</span> <span class="id" title="var">Ht</span> <span class="id" title="var">IH</span> | <span class="id" title="var">n</span> <span class="id" title="var">Γ</span> <span class="id" title="var">A</span> <span class="id" title="var">B</span> <span class="id" title="var">t</span> <span class="id" title="var">u</span> <span class="id" title="var">Ht</span> <span class="id" title="var">IHt</span> <span class="id" title="var">Hu</span> <span class="id" title="var">IHu</span><br/>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| <span class="id" title="var">n</span> <span class="id" title="var">Γ</span> <span class="id" title="var">k</span> | <span class="id" title="var">n</span> <span class="id" title="var">Γ</span> <span class="id" title="var">t</span> <span class="id" title="var">u</span> <span class="id" title="var">Ht</span> <span class="id" title="var">IHt</span> <span class="id" title="var">Hu</span> <span class="id" title="var">IHu</span>];<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intros</span> ρ <span class="id" title="var">H</span>ρ; <span class="id" title="var">cbn</span> [<a class="idref" href="zf.examples.STLC.html#tm_den"><span class="id" title="definition">tm_den</span></a> <a class="idref" href="zf.examples.STLC.html#ty_den"><span class="id" title="definition">ty_den</span></a>].<br/>
+&nbsp;&nbsp;- <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <span class="id" title="var">H</span>ρ.<br/>
+&nbsp;&nbsp;- <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="zf.quot.ZFSetFacts.html#iUnion_graph_mem_pi"><span class="id" title="lemma">iUnion_graph_mem_pi</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">a</span> <span class="id" title="var">Ha</span>. <span class="id" title="tactic">apply</span> <span class="id" title="var">IH</span>. <span class="id" title="tactic">apply</span> <a class="idref" href="zf.examples.STLC.html#env_den_scons"><span class="id" title="lemma">env_den_scons</span></a>; <span class="id" title="tactic">assumption</span>.<br/>
+&nbsp;&nbsp;- <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="zf.quot.ZFSetFacts.html#applyFun_mem_of_pi"><span class="id" title="lemma">applyFun_mem_of_pi</span></a> <span class="id" title="keyword">with</span> (<span class="id" title="var">A</span> := <a class="idref" href="zf.examples.STLC.html#c1bbb5461a3eb0a5cd3350906d868075"><span class="id" title="notation">⦉</span></a> <span class="id" title="var">A</span> <a class="idref" href="zf.examples.STLC.html#c1bbb5461a3eb0a5cd3350906d868075"><span class="id" title="notation">⦊</span></a>) (<span class="id" title="var">B</span> := <span class="id" title="keyword">fun</span> <span class="id" title="var">_</span> ⇒ <a class="idref" href="zf.examples.STLC.html#c1bbb5461a3eb0a5cd3350906d868075"><span class="id" title="notation">⦉</span></a> <span class="id" title="var">B</span> <a class="idref" href="zf.examples.STLC.html#c1bbb5461a3eb0a5cd3350906d868075"><span class="id" title="notation">⦊</span></a>).<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;+ <span class="id" title="tactic">apply</span> <span class="id" title="var">IHt</span>. <span class="id" title="tactic">exact</span> <span class="id" title="var">H</span>ρ.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;+ <span class="id" title="tactic">apply</span> <span class="id" title="var">IHu</span>. <span class="id" title="tactic">exact</span> <span class="id" title="var">H</span>ρ.<br/>
+&nbsp;&nbsp;- <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="zf.quot.ZFSetCore.html#natZ_mem_omega"><span class="id" title="lemma">natZ_mem_omega</span></a>.<br/>
+&nbsp;&nbsp;- <br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> (<a class="idref" href="zf.quot.ZFSetCore.html#In_omega"><span class="id" title="lemma">In_omega</span></a> <span class="id" title="var">_</span> (<span class="id" title="var">IHt</span> ρ <span class="id" title="var">H</span>ρ)) <span class="id" title="keyword">as</span> [<span class="id" title="var">k1</span> &lt;-].<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">destruct</span> (<a class="idref" href="zf.quot.ZFSetCore.html#In_omega"><span class="id" title="lemma">In_omega</span></a> <span class="id" title="var">_</span> (<span class="id" title="var">IHu</span> ρ <span class="id" title="var">H</span>ρ)) <span class="id" title="keyword">as</span> [<span class="id" title="var">k2</span> &lt;-].<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">rewrite</span> <a class="idref" href="zf.quot.ZFSetCore.html#natZAdd_natZ"><span class="id" title="lemma">natZAdd_natZ</span></a>. <span class="id" title="tactic">apply</span> <a class="idref" href="zf.quot.ZFSetCore.html#natZ_mem_omega"><span class="id" title="lemma">natZ_mem_omega</span></a>.<br/>
+<span class="id" title="keyword">Qed</span>.</details>
+</div>
+
+<div class="doc">
+<a id="lab157"></a><h2 class="section">The β-law</h2>
+
+
+<div class="paragraph"> </div>
+
+    Applying an abstraction to an argument is the same as evaluating its body in
+    an environment extended with the argument.  The statement is an <i>equation
+    between sets</i>, proved by the fact that applying a graph at a point of its
+    domain returns the corresponding value. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a id="beta" class="idref" href="#beta"><span class="id" title="lemma">beta</span></a> : <span class="id" title="keyword">∀</span> <a id="n:58" class="idref" href="#n:58"><span class="id" title="binder">n</span></a> <a id="A:59" class="idref" href="#A:59"><span class="id" title="binder">A</span></a> (<a id="t:60" class="idref" href="#t:60"><span class="id" title="binder">t</span></a> : <a class="idref" href="zf.examples.STLC.html#tm"><span class="id" title="inductive">tm</span></a> (<a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> <a class="idref" href="zf.examples.STLC.html#n:58"><span class="id" title="variable">n</span></a>)) (<a id="u:61" class="idref" href="#u:61"><span class="id" title="binder">u</span></a> : <a class="idref" href="zf.examples.STLC.html#tm"><span class="id" title="inductive">tm</span></a> <a class="idref" href="zf.examples.STLC.html#n:58"><span class="id" title="variable">n</span></a>) (<a id="4ddfecefdef5f5772655ee1dbd8f9b44" class="idref" href="#4ddfecefdef5f5772655ee1dbd8f9b44"><span class="id" title="binder">ρ</span></a> : <a class="idref" href="zf.examples.STLC.html#env"><span class="id" title="definition">env</span></a> <a class="idref" href="zf.examples.STLC.html#n:58"><span class="id" title="variable">n</span></a>),<br/>
+&nbsp;&nbsp;<a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟦</span></a> <a class="idref" href="zf.examples.STLC.html#u:61"><span class="id" title="variable">u</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟧</span></a> <a class="idref" href="zf.examples.STLC.html#4ddfecefdef5f5772655ee1dbd8f9b44"><span class="id" title="variable">ρ</span></a> <a class="idref" href="zf.quot.ZFNotation.html#d0327c876b129bffd9c09d2faa4e26a0"><span class="id" title="notation">∈</span></a> <a class="idref" href="zf.examples.STLC.html#c1bbb5461a3eb0a5cd3350906d868075"><span class="id" title="notation">⦉</span></a> <a class="idref" href="zf.examples.STLC.html#A:59"><span class="id" title="variable">A</span></a> <a class="idref" href="zf.examples.STLC.html#c1bbb5461a3eb0a5cd3350906d868075"><span class="id" title="notation">⦊</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;<a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟦</span></a> <a class="idref" href="zf.examples.STLC.html#app"><span class="id" title="constructor">app</span></a> (<a class="idref" href="zf.examples.STLC.html#lam"><span class="id" title="constructor">lam</span></a> <a class="idref" href="zf.examples.STLC.html#A:59"><span class="id" title="variable">A</span></a> <a class="idref" href="zf.examples.STLC.html#t:60"><span class="id" title="variable">t</span></a>) <a class="idref" href="zf.examples.STLC.html#u:61"><span class="id" title="variable">u</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟧</span></a> <a class="idref" href="zf.examples.STLC.html#4ddfecefdef5f5772655ee1dbd8f9b44"><span class="id" title="variable">ρ</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟦</span></a> <a class="idref" href="zf.examples.STLC.html#t:60"><span class="id" title="variable">t</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟧</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">(⟦</span></a> <a class="idref" href="zf.examples.STLC.html#u:61"><span class="id" title="variable">u</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟧</span></a> <a class="idref" href="zf.examples.STLC.html#4ddfecefdef5f5772655ee1dbd8f9b44"><span class="id" title="variable">ρ</span></a> <a class="idref" href="zf.examples.STLC.html#:::x_'.:'_x"><span class="id" title="notation">.:</span></a> <a class="idref" href="zf.examples.STLC.html#4ddfecefdef5f5772655ee1dbd8f9b44"><span class="id" title="variable">ρ</span></a><a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">)</span></a>.<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">n</span> <span class="id" title="var">A</span> <span class="id" title="var">t</span> <span class="id" title="var">u</span> ρ <span class="id" title="var">Hu</span>. <span class="id" title="var">cbn</span> [<a class="idref" href="zf.examples.STLC.html#tm_den"><span class="id" title="definition">tm_den</span></a>].<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="zf.quot.ZFSetFacts.html#applyFun_graph"><span class="id" title="lemma">applyFun_graph</span></a>. <span class="id" title="tactic">exact</span> <span class="id" title="var">Hu</span>.<br/>
+<span class="id" title="keyword">Qed</span>.</details>
+</div>
+
+<div class="doc">
+For well-typed programs the side condition follows from soundness. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Corollary</span> <a id="beta_typed" class="idref" href="#beta_typed"><span class="id" title="lemma">beta_typed</span></a> : <span class="id" title="keyword">∀</span> <a id="n:63" class="idref" href="#n:63"><span class="id" title="binder">n</span></a> (<a id="e5cc42bd50c62952777fbd1ca91d0e54" class="idref" href="#e5cc42bd50c62952777fbd1ca91d0e54"><span class="id" title="binder">Γ</span></a> : <a class="idref" href="zf.examples.STLC.html#ctx"><span class="id" title="definition">ctx</span></a> <a class="idref" href="zf.examples.STLC.html#n:63"><span class="id" title="variable">n</span></a>) <a id="A:65" class="idref" href="#A:65"><span class="id" title="binder">A</span></a> <a id="t:66" class="idref" href="#t:66"><span class="id" title="binder">t</span></a> <a id="u:67" class="idref" href="#u:67"><span class="id" title="binder">u</span></a> <a id="2d71374e15c9935f656932aeef4b3721" class="idref" href="#2d71374e15c9935f656932aeef4b3721"><span class="id" title="binder">ρ</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="zf.examples.STLC.html#e5cc42bd50c62952777fbd1ca91d0e54"><span class="id" title="variable">Γ</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">⊢</span></a> <a class="idref" href="zf.examples.STLC.html#u:67"><span class="id" title="variable">u</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">:</span></a> <a class="idref" href="zf.examples.STLC.html#A:65"><span class="id" title="variable">A</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.examples.STLC.html#2d71374e15c9935f656932aeef4b3721"><span class="id" title="variable">ρ</span></a> <a class="idref" href="zf.examples.STLC.html#d50aa3cc3a68361fcdb685523acf6731"><span class="id" title="notation">⊨</span></a> <a class="idref" href="zf.examples.STLC.html#e5cc42bd50c62952777fbd1ca91d0e54"><span class="id" title="variable">Γ</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a><br/>
+&nbsp;&nbsp;<a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟦</span></a> <a class="idref" href="zf.examples.STLC.html#app"><span class="id" title="constructor">app</span></a> (<a class="idref" href="zf.examples.STLC.html#lam"><span class="id" title="constructor">lam</span></a> <a class="idref" href="zf.examples.STLC.html#A:65"><span class="id" title="variable">A</span></a> <a class="idref" href="zf.examples.STLC.html#t:66"><span class="id" title="variable">t</span></a>) <a class="idref" href="zf.examples.STLC.html#u:67"><span class="id" title="variable">u</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟧</span></a> <a class="idref" href="zf.examples.STLC.html#2d71374e15c9935f656932aeef4b3721"><span class="id" title="variable">ρ</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟦</span></a> <a class="idref" href="zf.examples.STLC.html#t:66"><span class="id" title="variable">t</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟧</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">(⟦</span></a> <a class="idref" href="zf.examples.STLC.html#u:67"><span class="id" title="variable">u</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟧</span></a> <a class="idref" href="zf.examples.STLC.html#2d71374e15c9935f656932aeef4b3721"><span class="id" title="variable">ρ</span></a> <a class="idref" href="zf.examples.STLC.html#:::x_'.:'_x"><span class="id" title="notation">.:</span></a> <a class="idref" href="zf.examples.STLC.html#2d71374e15c9935f656932aeef4b3721"><span class="id" title="variable">ρ</span></a><a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">)</span></a>.<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">n</span> <span class="id" title="var">Γ</span> <span class="id" title="var">A</span> <span class="id" title="var">t</span> <span class="id" title="var">u</span> ρ <span class="id" title="var">Hu</span> <span class="id" title="var">H</span>ρ. <span class="id" title="tactic">apply</span> <a class="idref" href="zf.examples.STLC.html#beta"><span class="id" title="lemma">beta</span></a>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="zf.examples.STLC.html#soundness"><span class="id" title="lemma">soundness</span></a> <span class="id" title="keyword">with</span> (<span class="id" title="var">Γ</span> := <span class="id" title="var">Γ</span>); <span class="id" title="tactic">assumption</span>.<br/>
+<span class="id" title="keyword">Qed</span>.</details>
+</div>
+
+<div class="doc">
+<a id="lab158"></a><h2 class="section">Running a program</h2>
+
+
+<div class="paragraph"> </div>
+
+    Denotations are sets, not Rocq functions, so <span class="inlinecode"><span class="id" title="keyword">Compute</span></span> does not evaluate
+    them.  Instead we <i>calculate</i> with the equations of the model.  Here is the
+    closed program <span class="inlinecode">(<span class="id" title="var">λ</span></span> <span class="inlinecode"><span class="id" title="var">x</span>.</span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">+</span> <span class="inlinecode">1)</span> <span class="inlinecode">2</span>; a closed term lives in <span class="inlinecode"><a class="idref" href="zf.examples.CC.html#tm"><span class="id" title="inductive">tm</span></a></span> <span class="inlinecode">0</span>, and its
+    context and environment are the empty functions. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Definition</span> <a id="empty" class="idref" href="#empty"><span class="id" title="definition">empty</span></a> {<a id="X:69" class="idref" href="#X:69"><span class="id" title="binder">X</span></a> : <span class="id" title="keyword">Type</span>} : <a class="idref" href="zf.examples.STLC.html#fin"><span class="id" title="definition">fin</span></a> 0 <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.examples.STLC.html#X:69"><span class="id" title="variable">X</span></a> := <span class="id" title="keyword">fun</span> <a id="i:70" class="idref" href="#i:70"><span class="id" title="binder">i</span></a> ⇒ <span class="id" title="keyword">match</span> <a class="idref" href="zf.examples.STLC.html#i:70"><span class="id" title="variable">i</span></a> <span class="id" title="keyword">with</span> <span class="id" title="keyword">end</span>.<br/>
+
+<br/>
+<span class="id" title="keyword">Definition</span> <a id="example" class="idref" href="#example"><span class="id" title="definition">example</span></a> : <a class="idref" href="zf.examples.STLC.html#tm"><span class="id" title="inductive">tm</span></a> 0 :=<br/>
+&nbsp;&nbsp;<a class="idref" href="zf.examples.STLC.html#app"><span class="id" title="constructor">app</span></a> (<a class="idref" href="zf.examples.STLC.html#lam"><span class="id" title="constructor">lam</span></a> <a class="idref" href="zf.examples.STLC.html#TNat"><span class="id" title="constructor">TNat</span></a> (<a class="idref" href="zf.examples.STLC.html#add"><span class="id" title="constructor">add</span></a> (<a class="idref" href="zf.examples.STLC.html#var"><span class="id" title="constructor">var</span></a> <a class="idref" href="zf.examples.STLC.html#var_zero"><span class="id" title="definition">var_zero</span></a>) (<a class="idref" href="zf.examples.STLC.html#lit"><span class="id" title="constructor">lit</span></a> 1))) (<a class="idref" href="zf.examples.STLC.html#lit"><span class="id" title="constructor">lit</span></a> 2).<br/>
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a id="example_typed" class="idref" href="#example_typed"><span class="id" title="lemma">example_typed</span></a> : <a class="idref" href="zf.examples.STLC.html#empty"><span class="id" title="definition">empty</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">⊢</span></a> <a class="idref" href="zf.examples.STLC.html#example"><span class="id" title="definition">example</span></a> <a class="idref" href="zf.examples.STLC.html#8f800003c5c18bd4e5a8078841b62512"><span class="id" title="notation">:</span></a> <a class="idref" href="zf.examples.STLC.html#TNat"><span class="id" title="constructor">TNat</span></a>.<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+&nbsp;&nbsp;<span class="id" title="tactic">unfold</span> <a class="idref" href="zf.examples.STLC.html#example"><span class="id" title="definition">example</span></a>. <span class="id" title="tactic">eapply</span> <a class="idref" href="zf.examples.STLC.html#T_app"><span class="id" title="constructor">T_app</span></a>.<br/>
+&nbsp;&nbsp;- <span class="id" title="tactic">apply</span> <a class="idref" href="zf.examples.STLC.html#T_lam"><span class="id" title="constructor">T_lam</span></a>. <span class="id" title="tactic">apply</span> <a class="idref" href="zf.examples.STLC.html#T_add"><span class="id" title="constructor">T_add</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;+ <span class="id" title="tactic">exact</span> (<a class="idref" href="zf.examples.STLC.html#T_var"><span class="id" title="constructor">T_var</span></a> (<a class="idref" href="zf.examples.STLC.html#TNat"><span class="id" title="constructor">TNat</span></a> <a class="idref" href="zf.examples.STLC.html#:::x_'.:'_x"><span class="id" title="notation">.:</span></a> <a class="idref" href="zf.examples.STLC.html#empty"><span class="id" title="definition">empty</span></a>) <a class="idref" href="zf.examples.STLC.html#var_zero"><span class="id" title="definition">var_zero</span></a>).<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;+ <span class="id" title="tactic">apply</span> <a class="idref" href="zf.examples.STLC.html#T_lit"><span class="id" title="constructor">T_lit</span></a>.<br/>
+&nbsp;&nbsp;- <span class="id" title="tactic">apply</span> <a class="idref" href="zf.examples.STLC.html#T_lit"><span class="id" title="constructor">T_lit</span></a>.<br/>
+<span class="id" title="keyword">Qed</span>.</details>
+
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a id="example_den" class="idref" href="#example_den"><span class="id" title="lemma">example_den</span></a> : <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟦</span></a> <a class="idref" href="zf.examples.STLC.html#example"><span class="id" title="definition">example</span></a> <a class="idref" href="zf.examples.STLC.html#6926d99e5e7bee00cbfc40b8982fd3c9"><span class="id" title="notation">⟧</span></a> <a class="idref" href="zf.examples.STLC.html#empty"><span class="id" title="definition">empty</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="zf.quot.ZFSetCore.html#natZ"><span class="id" title="definition">natZ</span></a> 3.<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+&nbsp;&nbsp;<span class="id" title="tactic">unfold</span> <a class="idref" href="zf.examples.STLC.html#example"><span class="id" title="definition">example</span></a>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">rewrite</span> <a class="idref" href="zf.examples.STLC.html#beta"><span class="id" title="lemma">beta</span></a> <span class="id" title="tactic">by</span> <span class="id" title="tactic">apply</span> <a class="idref" href="zf.quot.ZFSetCore.html#natZ_mem_omega"><span class="id" title="lemma">natZ_mem_omega</span></a>.<br/>
+&nbsp;&nbsp;<span class="id" title="var">cbn</span> [<a class="idref" href="zf.examples.STLC.html#tm_den"><span class="id" title="definition">tm_den</span></a> <a class="idref" href="zf.examples.STLC.html#scons"><span class="id" title="definition">scons</span></a> <a class="idref" href="zf.examples.STLC.html#var_zero"><span class="id" title="definition">var_zero</span></a>].<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">rewrite</span> <a class="idref" href="zf.quot.ZFSetCore.html#natZAdd_natZ"><span class="id" title="lemma">natZAdd_natZ</span></a>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">reflexivity</span>.<br/>
+<span class="id" title="keyword">Qed</span>.</details>
+</div>
+
+<div class="doc">
+<a id="lab159"></a><h2 class="section">Axioms</h2>
+
+
+<div class="paragraph"> </div>
+
+    The semantics inherits the axioms of the library: quotient types,
+    propositional and function extensionality, and constructive indefinite
+    description (see the <span class="inlinecode"><span class="id" title="var">README</span></span>).  <span class="inlinecode"><span class="id" title="keyword">Print</span></span> <span class="inlinecode"><span class="id" title="keyword">Assumptions</span></span> lists them. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Print</span> <span class="id" title="keyword">Assumptions</span> <a class="idref" href="zf.examples.STLC.html#soundness"><span class="id" title="lemma">soundness</span></a>.</div>
+</div>
+
+<div id="footer">
+<a href="toc.html">Contents</a> · <a href="identifiers.html">Index</a> ·
+generated by <a href="https://rocq-prover.org/">rocqdoc</a>
+</div>
+
+</div>
+
+<script>
+// Open or close every proof on the page.
+(function () {
+  var button = document.getElementById("toggle-proofs");
+  var proofs = document.querySelectorAll("details.proof");
+  if (!button) return;
+  if (proofs.length === 0) { button.hidden = true; return; }
+  var open = false;
+  button.addEventListener("click", function () {
+    open = !open;
+    proofs.forEach(function (d) { d.open = open; });
+    button.textContent = open ? "Hide proofs" : "Show proofs";
+  });
+})();
+</script>
+
+</body>
+</html>

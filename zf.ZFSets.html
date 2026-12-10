@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="coqdoc.css" rel="stylesheet" type="text/css" />
+<title>rocq-sets</title>
+</head>
+
+<body>
+
+<div id="page">
+
+<div id="header">
+<a class="brand" href="toc.html">rocq-sets</a>
+<span class="tagline">ZF-style set theory in Rocq</span>
+<nav>
+<a href="toc.html">Contents</a>
+<a href="zf.Overview.html">Overview</a>
+<a href="zf.examples.STLC.html">Tutorial: STLC</a>
+<a href="zf.examples.CC.html">Tutorial: CC</a>
+<a href="identifiers.html">Index</a>
+<button id="toggle-proofs" type="button">Show proofs</button>
+</nav>
+</div>
+
+<div id="main">
+<h1 class="libtitle">zf.ZFSets</h1>
+
+
+
+<div class="doc">
+<a id="lab100"></a><h1 class="section">ZFSets.v — umbrella for the quotient set theory.</h1>
+
+
+<div class="paragraph"> </div>
+
+    The <span class="inlinecode"><span class="id" title="var">zf</span></span> library is built in layers:
+
+<div class="paragraph"> </div>
+
+<ul class="doclist">
+<li> <span class="inlinecode"><span class="id" title="var">zf</span>/<a class="idref" href="zf.utils.axioms.html#quot"><span class="id" title="axiom">quot</span></a>/<span class="id" title="var">ZFSetCore.v</span></span> — the quotient construction and the
+        <i>Ens-lifted</i> interface (definitions and lemmas proved by descending
+        to the underlying <span class="inlinecode"><a class="idref" href="zf.ens.EnsDefs.html#Ens"><span class="id" title="abbreviation">Ens</span></a></span> representation; the only layer that unfolds
+        <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#mk"><span class="id" title="definition">mk</span></a></span>);
+
+<div class="paragraph"> </div>
+
+
+</li>
+<li> <span class="inlinecode"><span class="id" title="var">zf</span>/<a class="idref" href="zf.utils.axioms.html#quot"><span class="id" title="axiom">quot</span></a>/<span class="id" title="var">ZFSetFacts.v</span></span> — the <i>pure</i> ZFSet theory, reasoning only
+        through the core interface, plus the <span class="inlinecode"><span class="id" title="var">zf_reduce</span></span> step-tactic
+        infrastructure;
+
+<div class="paragraph"> </div>
+
+
+</li>
+<li> <span class="inlinecode"><span class="id" title="var">zf</span>/<a class="idref" href="zf.utils.axioms.html#quot"><span class="id" title="axiom">quot</span></a>/<span class="id" title="var">ZFDefs.v</span></span>, <span class="inlinecode"><span class="id" title="var">ZFNotation.v</span></span> — derived-structure definitions
+        and notation;
+
+<div class="paragraph"> </div>
+
+
+</li>
+<li> <span class="inlinecode"><span class="id" title="var">zf</span>/<a class="idref" href="zf.utils.axioms.html#quot"><span class="id" title="axiom">quot</span></a>/{<span class="id" title="library">Diagonal</span>,<span class="id" title="library">Projections</span>,<span class="id" title="library">PiFacts</span>}.<span class="id" title="var">v</span></span> — further derived
+        constructions (diagonals, projections, Π-facts).
+
+</li>
+</ul>
+
+<div class="paragraph"> </div>
+
+    This file is the <i>single</i> module that code outside <span class="inlinecode"><span class="id" title="var">zf</span></span> should import:
+    <span class="inlinecode"><span class="id" title="keyword">Require</span></span> <span class="inlinecode"><span class="id" title="keyword">Import</span></span> <span class="inlinecode"><span class="id" title="library">ZFSets</span></span> re-exports the whole public surface, so
+    downstream files never need to name the individual submodules.
+
+<div class="paragraph"> </div>
+
+    (The internal <span class="inlinecode"><span class="id" title="var">zf</span>/<a class="idref" href="zf.utils.axioms.html#quot"><span class="id" title="axiom">quot</span></a></span> files must NOT import this umbrella — that would
+    cycle, since <span class="inlinecode"><span class="id" title="library">ZFSets</span></span> re-exports them; they import <span class="inlinecode"><span class="id" title="library">ZFSetFacts</span></span> and the
+    lower layers directly.)
+
+<div class="paragraph"> </div>
+
+    One layer is deliberately left out: <span class="inlinecode"><span class="id" title="var">zf</span>/<a class="idref" href="zf.utils.axioms.html#quot"><span class="id" title="axiom">quot</span></a>/<span class="id" title="var">Universes.v</span></span>, the
+    Grothendieck universes <span class="inlinecode"><span class="id" title="var">Univ@</span>{<span class="id" title="var">i</span>}</span> and their closure theory.  It sits <i>above</i> this umbrella
+    (it imports it), so requiring <span class="inlinecode"><span class="id" title="library">ZFSets</span></span> gives the set theory without
+    committing to a universe; a file that wants <span class="inlinecode"><a class="idref" href="zf.quot.Universes.html#U0"><span class="id" title="definition">U0</span></a></span> / <span class="inlinecode"><a class="idref" href="zf.quot.Universes.html#smallId"><span class="id" title="definition">smallId</span></a></span> / <span class="inlinecode"><a class="idref" href="zf.quot.Universes.html#U1"><span class="id" title="definition">U1</span></a></span> adds
+
+<div class="paragraph"> </div>
+
+        Require Import Universes. 
+<div class="paragraph"> </div>
+
+<a id="lab101"></a><h2 class="section">The exported modules</h2>
+
+</div>
+<div class="code">
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Export</span> <a class="idref" href="zf.quot.ZFSetCore.html#"><span class="id" title="library">ZFSetCore</span></a>.<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Export</span> <a class="idref" href="zf.quot.ZFDefs.html#"><span class="id" title="library">ZFDefs</span></a>.<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Export</span> <a class="idref" href="zf.quot.ZFNotation.html#"><span class="id" title="library">ZFNotation</span></a>.<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Export</span> <a class="idref" href="zf.quot.ZFSetFacts.html#"><span class="id" title="library">ZFSetFacts</span></a>.<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Export</span> <a class="idref" href="zf.quot.Foundation.html#"><span class="id" title="library">Foundation</span></a>.<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Export</span> <a class="idref" href="zf.quot.Diagonal.html#"><span class="id" title="library">Diagonal</span></a>.<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Export</span> <a class="idref" href="zf.quot.Projections.html#"><span class="id" title="library">Projections</span></a>.<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Export</span> <a class="idref" href="zf.quot.PiFacts.html#"><span class="id" title="library">PiFacts</span></a>.</div>
+</div>
+
+<div id="footer">
+<a href="toc.html">Contents</a> · <a href="identifiers.html">Index</a> ·
+generated by <a href="https://rocq-prover.org/">rocqdoc</a>
+</div>
+
+</div>
+
+<script>
+// Open or close every proof on the page.
+(function () {
+  var button = document.getElementById("toggle-proofs");
+  var proofs = document.querySelectorAll("details.proof");
+  if (!button) return;
+  if (proofs.length === 0) { button.hidden = true; return; }
+  var open = false;
+  button.addEventListener("click", function () {
+    open = !open;
+    proofs.forEach(function (d) { d.open = open; });
+    button.textContent = open ? "Hide proofs" : "Show proofs";
+  });
+})();
+</script>
+
+</body>
+</html>

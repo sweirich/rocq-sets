@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="coqdoc.css" rel="stylesheet" type="text/css" />
+<title>rocq-sets</title>
+</head>
+
+<body>
+
+<div id="page">
+
+<div id="header">
+<a class="brand" href="toc.html">rocq-sets</a>
+<span class="tagline">ZF-style set theory in Rocq</span>
+<nav>
+<a href="toc.html">Contents</a>
+<a href="zf.Overview.html">Overview</a>
+<a href="zf.examples.STLC.html">Tutorial: STLC</a>
+<a href="zf.examples.CC.html">Tutorial: CC</a>
+<a href="identifiers.html">Index</a>
+<button id="toggle-proofs" type="button">Show proofs</button>
+</nav>
+</div>
+
+<div id="main">
+<div id="toc">
+<div class="toc-intro">
+<p><b>rocq-sets</b> is a Rocq library of sets in the style of
+Zermelo–Fraenkel set theory.  It provides a type <code>ZFSet</code> with
+extensional equality&mdash;two sets with the same members are equal.</p>
+<p>Import <code>zf.ZFSets</code> to use the core library.  Open
+<code>zf_scope</code> to enable notations.</p>
+</div>
+<h1 class="toc-group">Start here</h1>
+<p class="toc-blurb">A guided tour of the library, and two worked examples that use sets
+     as the values of a denotational semantics.</p>
+<h2><a href="zf.Overview.html">zf.Overview</a></h2>
+<ul class="doclist">
+<li><a href="zf.Overview.html#lab131">Overview: the type <span class="inlinecode"><span class="id" title="var">ZFSet</span></span>, its operations and their properties</a>
+<ul class="doclist">
+<li><a href="zf.Overview.html#lab132">The type</a>
+
+</li>
+<li><a href="zf.Overview.html#lab133">Three kinds of values</a>
+
+</li>
+<li><a href="zf.Overview.html#lab134">Membership, inclusion and equality</a>
+
+</li>
+<li><a href="zf.Overview.html#lab135">The set-formers</a>
+
+</li>
+<li><a href="zf.Overview.html#lab143">Pairs and products</a>
+
+</li>
+<li><a href="zf.Overview.html#lab144">Natural numbers</a>
+
+</li>
+<li><a href="zf.Overview.html#lab145">Functions</a>
+
+</li>
+<li><a href="zf.Overview.html#lab146">Foundation</a>
+
+</li>
+<li><a href="zf.Overview.html#lab147">Universes</a>
+
+</li>
+<li><a href="zf.Overview.html#lab148">The axioms of ZFC</a>
+
+</li>
+<li><a href="zf.Overview.html#lab149">A small proof</a>
+
+</li>
+<li><a href="zf.Overview.html#lab150">The library's own axioms</a>
+
+</li>
+</ul>
+
+</li>
+</ul>
+<h2><a href="zf.examples.STLC.html">zf.examples.STLC</a></h2>
+<ul class="doclist">
+<li><a href="zf.examples.STLC.html#lab151">A set-theoretic semantics for the simply typed λ-calculus</a>
+<ul class="doclist">
+<li><a href="zf.examples.STLC.html#lab152">Setup</a>
+
+</li>
+<li><a href="zf.examples.STLC.html#lab153">Well-scoped syntax</a>
+
+</li>
+<li><a href="zf.examples.STLC.html#lab154">Types denote sets</a>
+
+</li>
+<li><a href="zf.examples.STLC.html#lab155">Terms denote elements</a>
+
+</li>
+<li><a href="zf.examples.STLC.html#lab156">Soundness</a>
+
+</li>
+<li><a href="zf.examples.STLC.html#lab157">The β-law</a>
+
+</li>
+<li><a href="zf.examples.STLC.html#lab158">Running a program</a>
+
+</li>
+<li><a href="zf.examples.STLC.html#lab159">Axioms</a>
+
+</li>
+</ul>
+
+</li>
+</ul>
+<h2><a href="zf.examples.CC.html">zf.examples.CC</a></h2>
+<ul class="doclist">
+<li><a href="zf.examples.CC.html#lab160">A set-theoretic semantics for the calculus of constructions</a>
+<ul class="doclist">
+<li><a href="zf.examples.CC.html#lab161">Setup</a>
+
+</li>
+<li><a href="zf.examples.CC.html#lab162">Sets</a>
+
+</li>
+<li><a href="zf.examples.CC.html#lab168">Well-scoped syntax</a>
+
+</li>
+<li><a href="zf.examples.CC.html#lab170">Typing</a>
+
+</li>
+<li><a href="zf.examples.CC.html#lab171">Terms denote sets</a>
+
+</li>
+<li><a href="zf.examples.CC.html#lab173">Soundness</a>
+
+</li>
+<li><a href="zf.examples.CC.html#lab174">An example: the polymorphic identity</a>
+
+</li>
+<li><a href="zf.examples.CC.html#lab175">Consistency</a>
+
+</li>
+<li><a href="zf.examples.CC.html#lab176">Axioms</a>
+
+</li>
+</ul>
+
+</li>
+</ul>
+<h1 class="toc-group">The set theory</h1>
+<p class="toc-blurb">What <code>zf.ZFSets</code> exports.  <code>ZFSetCore</code> defines
+     the type and the primitive operations; <code>ZFDefs</code>,
+     <code>ZFNotation</code> and <code>ZFSetFacts</code> give the derived
+     operations, their notations and their laws; the remaining modules
+     develop particular topics.</p>
+<h2><a href="zf.ZFSets.html">zf.ZFSets</a></h2>
+<ul class="doclist">
+<li><a href="zf.ZFSets.html#lab100">ZFSets.v — umbrella for the quotient set theory.</a>
+<ul class="doclist">
+<li><a href="zf.ZFSets.html#lab101">The exported modules</a>
+
+</li>
+</ul>
+
+</li>
+</ul>
+<h2><a href="zf.quot.ZFSetCore.html">zf.quot.ZFSetCore</a></h2>
+<ul class="doclist">
+<li><a href="zf.quot.ZFSetCore.html#lab41">ZFSetCore.v — the quotient construction and the Ens-lifted interface.</a>
+
+</li>
+<li><a href="zf.quot.ZFSetCore.html#lab42">Quotient-based set theory</a>
+<ul class="doclist">
+<li><a href="zf.quot.ZFSetCore.html#lab43">The quotient type</a>
+
+</li>
+<li><a href="zf.quot.ZFSetCore.html#lab44">Choosing a representative</a>
+
+</li>
+<li><a href="zf.quot.ZFSetCore.html#lab45">Membership and inclusion</a>
+
+</li>
+<li><a href="zf.quot.ZFSetCore.html#lab46">The three kinds of values</a>
+
+</li>
+<li><a href="zf.quot.ZFSetCore.html#lab47">Inclusion and extensionality</a>
+
+</li>
+<li><a href="zf.quot.ZFSetCore.html#lab48">The empty set</a>
+
+</li>
+<li><a href="zf.quot.ZFSetCore.html#lab49">Singletons and unordered pairs</a>
+
+</li>
+<li><a href="zf.quot.ZFSetCore.html#lab50">Unions</a>
+
+</li>
+<li><a href="zf.quot.ZFSetCore.html#lab51">Separation</a>
+
+</li>
+<li><a href="zf.quot.ZFSetCore.html#lab52">Intersections</a>
+
+</li>
+<li><a href="zf.quot.ZFSetCore.html#lab53">Replacement: indexed unions</a>
+
+</li>
+<li><a href="zf.quot.ZFSetCore.html#lab54">Power sets</a>
+
+</li>
+<li><a href="zf.quot.ZFSetCore.html#lab55">Ordered pairs</a>
+
+</li>
+<li><a href="zf.quot.ZFSetCore.html#lab56">Cartesian products</a>
+
+</li>
+<li><a href="zf.quot.ZFSetCore.html#lab57">Natural numbers</a>
+
+</li>
+<li><a href="zf.quot.ZFSetCore.html#lab59">Foundation</a>
+
+</li>
+</ul>
+
+</li>
+</ul>
+<h2><a href="zf.quot.ZFDefs.html">zf.quot.ZFDefs</a></h2>
+<ul class="doclist">
+<li><a href="zf.quot.ZFDefs.html#lab60">ZFDefs.v — the derived operations.</a>
+
+</li>
+<li><a href="zf.quot.ZFDefs.html#lab61">Binary union and intersection</a>
+
+</li>
+<li><a href="zf.quot.ZFDefs.html#lab62">Subsingletons and nonempty sets</a>
+
+</li>
+<li><a href="zf.quot.ZFDefs.html#lab63">Pattern-binding unions and triple projections</a>
+
+</li>
+<li><a href="zf.quot.ZFDefs.html#lab64">Dependent sums</a>
+
+</li>
+<li><a href="zf.quot.ZFDefs.html#lab65">Relations: domain, range, image</a>
+
+</li>
+<li><a href="zf.quot.ZFDefs.html#lab66">Diagonal relations and partial identities</a>
+
+</li>
+<li><a href="zf.quot.ZFDefs.html#lab67">The identity relation on the natural numbers</a>
+
+</li>
+<li><a href="zf.quot.ZFDefs.html#lab68">Functions: single-valued relations and application</a>
+
+</li>
+<li><a href="zf.quot.ZFDefs.html#lab69">The function space <span class="inlinecode"><span class="id" title="var">Pi</span></span></a>
+
+</li>
+<li><a href="zf.quot.ZFDefs.html#lab70">Partial functions</a>
+
+</li>
+</ul>
+<h2><a href="zf.quot.ZFNotation.html">zf.quot.ZFNotation</a></h2>
+<ul class="doclist">
+<li><a href="zf.quot.ZFNotation.html#lab71">ZFNotation.v — the <span class="inlinecode"><span class="id" title="var">zf_scope</span></span> notations.</a>
+<ul class="doclist">
+<li><a href="zf.quot.ZFNotation.html#lab72">Constants</a>
+
+</li>
+<li><a href="zf.quot.ZFNotation.html#lab73">Membership and inclusion</a>
+
+</li>
+<li><a href="zf.quot.ZFNotation.html#lab74">Set-formers</a>
+
+</li>
+<li><a href="zf.quot.ZFNotation.html#lab75">Ordered pairs</a>
+
+</li>
+<li><a href="zf.quot.ZFNotation.html#lab76">Functions</a>
+
+</li>
+<li><a href="zf.quot.ZFNotation.html#lab77">Natural numbers</a>
+
+</li>
+</ul>
+
+</li>
+</ul>
+<h2><a href="zf.quot.ZFSetFacts.html">zf.quot.ZFSetFacts</a></h2>
+<ul class="doclist">
+<li><a href="zf.quot.ZFSetFacts.html#lab78">ZFSetFacts.v — the theory of the derived operations.</a>
+
+</li>
+<li><a href="zf.quot.ZFSetFacts.html#lab79">Binary unions</a>
+
+</li>
+<li><a href="zf.quot.ZFSetFacts.html#lab80">Binary intersections</a>
+
+</li>
+<li><a href="zf.quot.ZFSetFacts.html#lab81">Singletons: subsingletons, nonempty sets, separation</a>
+
+</li>
+<li><a href="zf.quot.ZFSetFacts.html#lab82">Indexed unions</a>
+<ul class="doclist">
+<li><a href="zf.quot.ZFSetFacts.html#lab83">Pattern-binding unions and triples</a>
+
+</li>
+</ul>
+
+</li>
+<li><a href="zf.quot.ZFSetFacts.html#lab84">Relations: domain, range and image</a>
+<ul class="doclist">
+<li><a href="zf.quot.ZFSetFacts.html#lab85">Diagonals</a>
+
+</li>
+</ul>
+
+</li>
+<li><a href="zf.quot.ZFSetFacts.html#lab86">Dependent sums</a>
+
+</li>
+<li><a href="zf.quot.ZFSetFacts.html#lab87">Natural numbers</a>
+<ul class="doclist">
+<li><a href="zf.quot.ZFSetFacts.html#lab88">The identity relation on <span class="inlinecode">ω</span></a>
+
+</li>
+</ul>
+
+</li>
+<li><a href="zf.quot.ZFSetFacts.html#lab89">The <span class="inlinecode"><span class="id" title="var">zf_reduce</span></span> tactic</a>
+
+</li>
+<li><a href="zf.quot.ZFSetFacts.html#lab90">Functions</a>
+<ul class="doclist">
+<li><a href="zf.quot.ZFSetFacts.html#lab91">The function space <span class="inlinecode"><span class="id" title="var">Pi</span></span></a>
+
+</li>
+<li><a href="zf.quot.ZFSetFacts.html#lab92">Function spaces with singleton codomains</a>
+
+</li>
+<li><a href="zf.quot.ZFSetFacts.html#lab93">Partial functions</a>
+
+</li>
+</ul>
+
+</li>
+</ul>
+<h2><a href="zf.quot.Foundation.html">zf.quot.Foundation</a></h2>
+<ul class="doclist">
+<li><a href="zf.quot.Foundation.html#lab94">Foundation.v — membership and pairing are well-founded on <span class="inlinecode"><span class="id" title="var">ZFSet</span></span>.</a>
+<ul class="doclist">
+<li><a href="zf.quot.Foundation.html#lab95">The relations</a>
+
+</li>
+<li><a href="zf.quot.Foundation.html#lab96">Well-foundedness</a>
+
+</li>
+<li><a href="zf.quot.Foundation.html#lab97">Transitive closures and irreflexivity</a>
+
+</li>
+<li><a href="zf.quot.Foundation.html#lab98">Building chains</a>
+
+</li>
+<li><a href="zf.quot.Foundation.html#lab99">Consequences</a>
+
+</li>
+</ul>
+
+</li>
+</ul>
+<h2><a href="zf.quot.Diagonal.html">zf.quot.Diagonal</a></h2>
+<ul class="doclist">
+<li><a href="zf.quot.Diagonal.html#lab102">Diagonal.v — diagonal relations and partial identities.</a>
+
+</li>
+<li><a href="zf.quot.Diagonal.html#lab103">The diagonal constructor</a>
+
+</li>
+<li><a href="zf.quot.Diagonal.html#lab104">Partial functions and partial identities</a>
+
+</li>
+</ul>
+<h2><a href="zf.quot.Projections.html">zf.quot.Projections</a></h2>
+<ul class="doclist">
+<li><a href="zf.quot.Projections.html#lab105">Projections.v — the <span class="inlinecode"><span class="id" title="var">FST</span></span> / <span class="inlinecode"><span class="id" title="var">SND</span></span> operations on ZFSets.</a>
+<ul class="doclist">
+<li><a href="zf.quot.Projections.html#lab106">Membership helpers for the <span class="inlinecode"><span class="id" title="var">mk</span></span>/<span class="inlinecode"><span class="id" title="var">repr</span></span>/<span class="inlinecode"><span class="id" title="var">sup</span></span> interface</a>
+
+</li>
+<li><a href="zf.quot.Projections.html#lab107">Couples</a>
+
+</li>
+<li><a href="zf.quot.Projections.html#lab108">The recursion: rank order and the generic step</a>
+
+</li>
+<li><a href="zf.quot.Projections.html#lab109">Unfolding lemmas for the generic recursor</a>
+
+</li>
+<li><a href="zf.quot.Projections.html#lab110"><span class="inlinecode"><span class="id" title="var">FST</span></span> and <span class="inlinecode"><span class="id" title="var">SND</span></span></a>
+
+</li>
+<li><a href="zf.quot.Projections.html#lab111"><span class="inlinecode"><span class="id" title="var">FST</span></span> / <span class="inlinecode"><span class="id" title="var">SND</span></span> of a functional graph</a>
+
+</li>
+</ul>
+
+</li>
+</ul>
+<h2><a href="zf.quot.PiFacts.html">zf.quot.PiFacts</a></h2>
+<ul class="doclist">
+<li><a href="zf.quot.PiFacts.html#lab112">PiFacts.v — further lemmas about function graphs and <span class="inlinecode"><span class="id" title="var">Pi</span></span>.</a>
+<ul class="doclist">
+<li><a href="zf.quot.PiFacts.html#lab113">Single-valued graphs</a>
+
+</li>
+<li><a href="zf.quot.PiFacts.html#lab114">Unions over a function</a>
+
+</li>
+<li><a href="zf.quot.PiFacts.html#lab115">The <span class="inlinecode"><span class="id" title="var">η</span></span> law and relabelled domains</a>
+
+</li>
+<li><a href="zf.quot.PiFacts.html#lab116">Separation and unions of singletons</a>
+
+</li>
+</ul>
+
+</li>
+</ul>
+<h1 class="toc-group">Universes</h1>
+<p class="toc-blurb">Grothendieck universes: sets closed under the set-formers.  Not
+     exported by <code>zf.ZFSets</code>; require it explicitly.</p>
+<h2><a href="zf.quot.Universes.html">zf.quot.Universes</a></h2>
+<ul class="doclist">
+<li><a href="zf.quot.Universes.html#lab117">Universes.v — a universe-polymorphic family of Grothendieck universes.</a>
+
+</li>
+<li><a href="zf.quot.Universes.html#lab118">Preliminaries</a>
+
+</li>
+<li><a href="zf.quot.Universes.html#lab119">The universe <span class="inlinecode"><span class="id" title="var">Univ@</span>{<span class="id" title="var">i</span>}</span></a>
+<ul class="doclist">
+<li><a href="zf.quot.Universes.html#lab120">Membership, below the quotient</a>
+
+</li>
+<li><a href="zf.quot.Universes.html#lab121">Closure under the set-formers</a>
+
+</li>
+<li><a href="zf.quot.Universes.html#lab122">Closure under indexed unions (replacement)</a>
+
+</li>
+<li><a href="zf.quot.Universes.html#lab123">Products and function spaces</a>
+
+</li>
+<li><a href="zf.quot.Universes.html#lab124">Diagonals and partial identities</a>
+
+</li>
+</ul>
+
+</li>
+<li><a href="zf.quot.Universes.html#lab125">The tower: <span class="inlinecode"><span class="id" title="var">Univ@</span>{<span class="id" title="var">i</span>}</span> <span class="inlinecode">∈</span> <span class="inlinecode"><span class="id" title="var">Univ@</span>{<span class="id" title="var">j</span>}</span> for <span class="inlinecode"><span class="id" title="var">i</span></span> <span class="inlinecode">&lt;</span> <span class="inlinecode"><span class="id" title="var">j</span></span></a>
+
+</li>
+<li><a href="zf.quot.Universes.html#lab126">The named universes <span class="inlinecode"><span class="id" title="var">U0</span></span> <span class="inlinecode">∈</span> <span class="inlinecode"><span class="id" title="var">U1</span></span></a>
+<ul class="doclist">
+<li><a href="zf.quot.Universes.html#lab127">Derived universe-level sets</a>
+
+</li>
+<li><a href="zf.quot.Universes.html#lab128">The lemmas of <span class="inlinecode"><span class="id" title="var">Univ</span></span>, stated for <span class="inlinecode"><span class="id" title="var">U0</span></span> and for <span class="inlinecode"><span class="id" title="var">U1</span></span></a>
+
+</li>
+</ul>
+
+</li>
+</ul>
+<h1 class="toc-group">The representation</h1>
+<p class="toc-blurb"><code>ZFSet</code> is a quotient of the type <code>Ens</code> of
+     well-founded trees.  These modules define <code>Ens</code> and its
+     operations.  Users of the library do not need them.</p>
+<h2><a href="zf.zfc.Sets.html">zf.zfc.Sets</a></h2>
+<p class="libnote">The type <code>Ens</code> of well-founded trees (sets, numbers, couples); extensional equality, membership and inclusion.</p>
+<h2><a href="zf.zfc.Axioms.html">zf.zfc.Axioms</a></h2>
+<p class="libnote">The set-formers on <code>Ens</code>: empty set, pairing, union, intersection, power set, separation; and the ZF axioms they satisfy.</p>
+<h2><a href="zf.zfc.Cartesian.html">zf.zfc.Cartesian</a></h2>
+<p class="libnote">Ordered pairs and cartesian products on <code>Ens</code>.</p>
+<h2><a href="zf.zfc.Omega.html">zf.zfc.Omega</a></h2>
+<p class="libnote">Natural numbers on <code>Ens</code>, and the set <code>Omega</code>.</p>
+<h2><a href="zf.zfc.Hierarchy.html">zf.zfc.Hierarchy</a></h2>
+<p class="libnote">Small sets and Grothendieck universes on <code>Ens</code>: the injections between universe levels and the sets of all sets of a level.</p>
+<ul class="doclist">
+<li><a href="zf.zfc.Hierarchy.html#lab1">A second Grothendieck universe <span class="inlinecode"><span class="id" title="var">U1</span></span> above <span class="inlinecode"><span class="id" title="var">U0</span></span>, with <span class="inlinecode"><span class="id" title="var">U0</span></span> <span class="inlinecode">∈</span> <span class="inlinecode"><span class="id" title="var">U1</span></span></a>
+
+</li>
+</ul>
+<h2><a href="zf.ens.EnsDefs.html">zf.ens.EnsDefs</a></h2>
+<ul class="doclist">
+<li><a href="zf.ens.EnsDefs.html#lab17">EnsDefs.v — further set-theoretic operations on <span class="inlinecode"><span class="id" title="var">Ens</span></span>.</a>
+<ul class="doclist">
+<li><a href="zf.ens.EnsDefs.html#lab18">Unions and intersections</a>
+
+</li>
+<li><a href="zf.ens.EnsDefs.html#lab19">Function spaces</a>
+
+</li>
+<li><a href="zf.ens.EnsDefs.html#lab20">Couples: subsingletons, projections, pattern-binding unions</a>
+
+</li>
+<li><a href="zf.ens.EnsDefs.html#lab21">Relations: domain, range, image</a>
+
+</li>
+<li><a href="zf.ens.EnsDefs.html#lab22">Natural numbers</a>
+
+</li>
+</ul>
+
+</li>
+</ul>
+<h2><a href="zf.ens.EnsNotation.html">zf.ens.EnsNotation</a></h2>
+<ul class="doclist">
+<li><a href="zf.ens.EnsNotation.html#lab23">EnsNotation.v — the <span class="inlinecode"><span class="id" title="var">ens_scope</span></span> notations.</a>
+<ul class="doclist">
+<li><a href="zf.ens.EnsNotation.html#lab24">Constants, relations and set-formers</a>
+
+</li>
+<li><a href="zf.ens.EnsNotation.html#lab25">Binders: separation, unions and function spaces</a>
+
+</li>
+</ul>
+
+</li>
+</ul>
+<h2><a href="zf.ens.EnsLib.html">zf.ens.EnsLib</a></h2>
+<ul class="doclist">
+<li><a href="zf.ens.EnsLib.html#lab26">EnsLib.v — setoid instances and laws for the <span class="inlinecode"><span class="id" title="var">Ens</span></span> operations.</a>
+<ul class="doclist">
+<li><a href="zf.ens.EnsLib.html#lab27">The derived set-formers produce sets</a>
+
+</li>
+<li><a href="zf.ens.EnsLib.html#lab28">Setoid structure</a>
+
+</li>
+<li><a href="zf.ens.EnsLib.html#lab29">Unions and separation</a>
+
+</li>
+<li><a href="zf.ens.EnsLib.html#lab30">Indexed unions</a>
+
+</li>
+<li><a href="zf.ens.EnsLib.html#lab31">Subsingletons and nonempty sets</a>
+
+</li>
+<li><a href="zf.ens.EnsLib.html#lab32">Projections of couples and triples</a>
+
+</li>
+<li><a href="zf.ens.EnsLib.html#lab33">The identity relation on <span class="inlinecode">ω</span></a>
+
+</li>
+<li><a href="zf.ens.EnsLib.html#lab34">Relations: domain, range, image</a>
+
+</li>
+<li><a href="zf.ens.EnsLib.html#lab35">Binary unions</a>
+
+</li>
+<li><a href="zf.ens.EnsLib.html#lab36">Function spaces</a>
+
+</li>
+</ul>
+
+</li>
+</ul>
+<h2><a href="zf.ens.EnsNat.html">zf.ens.EnsNat</a></h2>
+<ul class="doclist">
+<li><a href="zf.ens.EnsNat.html#lab37">EnsNat.v — natural numbers in <span class="inlinecode"><span class="id" title="var">Ens</span></span>.</a>
+<ul class="doclist">
+<li><a href="zf.ens.EnsNat.html#lab38">Numerals and their decoder</a>
+
+</li>
+<li><a href="zf.ens.EnsNat.html#lab39">Arithmetic</a>
+
+</li>
+<li><a href="zf.ens.EnsNat.html#lab40">Numerals, <span class="inlinecode">ω</span> and the other kinds</a>
+
+</li>
+</ul>
+
+</li>
+</ul>
+<h1 class="toc-group">Axioms</h1>
+<p class="toc-blurb">The axioms that the library assumes, and what it derives from them.</p>
+<h2><a href="zf.utils.basics.html">zf.utils.basics</a></h2>
+<ul class="doclist">
+<li><a href="zf.utils.basics.html#lab2">Basics: definitions used by the axioms in <span class="inlinecode"><span class="id" title="var">axioms.v</span></span></a>
+<ul class="doclist">
+<li><a href="zf.utils.basics.html#lab3">Equalities</a>
+
+</li>
+<li><a href="zf.utils.basics.html#lab4">H-propositions</a>
+
+</li>
+</ul>
+
+</li>
+</ul>
+<h2><a href="zf.utils.axioms.html">zf.utils.axioms</a></h2>
+<ul class="doclist">
+<li><a href="zf.utils.axioms.html#lab5">Axioms: the axioms of the development</a>
+<ul class="doclist">
+<li><a href="zf.utils.axioms.html#lab6">Propositional extensionality</a>
+
+</li>
+<li><a href="zf.utils.axioms.html#lab7">Proof irrelevance</a>
+
+</li>
+<li><a href="zf.utils.axioms.html#lab8">Function extensionality</a>
+
+</li>
+<li><a href="zf.utils.axioms.html#lab9">More extensionality</a>
+
+</li>
+<li><a href="zf.utils.axioms.html#lab10">Quotients</a>
+
+</li>
+<li><a href="zf.utils.axioms.html#lab13">Choice: constructive indefinite description</a>
+
+</li>
+</ul>
+
+</li>
+</ul>
+</div>
+</div>
+
+<div id="footer">
+<a href="toc.html">Contents</a> · <a href="identifiers.html">Index</a> ·
+generated by <a href="https://rocq-prover.org/">rocqdoc</a>
+</div>
+
+</div>
+
+<script>
+// Open or close every proof on the page.
+(function () {
+  var button = document.getElementById("toggle-proofs");
+  var proofs = document.querySelectorAll("details.proof");
+  if (!button) return;
+  if (proofs.length === 0) { button.hidden = true; return; }
+  var open = false;
+  button.addEventListener("click", function () {
+    open = !open;
+    proofs.forEach(function (d) { d.open = open; });
+    button.textContent = open ? "Hide proofs" : "Show proofs";
+  });
+})();
+</script>
+
+</body>
+</html>

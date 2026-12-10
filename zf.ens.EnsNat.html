@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="coqdoc.css" rel="stylesheet" type="text/css" />
+<title>rocq-sets</title>
+</head>
+
+<body>
+
+<div id="page">
+
+<div id="header">
+<a class="brand" href="toc.html">rocq-sets</a>
+<span class="tagline">ZF-style set theory in Rocq</span>
+<nav>
+<a href="toc.html">Contents</a>
+<a href="zf.Overview.html">Overview</a>
+<a href="zf.examples.STLC.html">Tutorial: STLC</a>
+<a href="zf.examples.CC.html">Tutorial: CC</a>
+<a href="identifiers.html">Index</a>
+<button id="toggle-proofs" type="button">Show proofs</button>
+</nav>
+</div>
+
+<div id="main">
+<h1 class="libtitle">zf.ens.EnsNat</h1>
+
+
+
+<div class="doc">
+<a id="lab37"></a><h1 class="section">EnsNat.v — natural numbers in <span class="inlinecode"><a class="idref" href="zf.ens.EnsDefs.html#Ens"><span class="id" title="abbreviation">Ens</span></a></span>.</h1>
+
+
+<div class="paragraph"> </div>
+
+    The numerals are atoms.  This file proves that they are distinct and
+    defines successor, predecessor and addition on them. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="zf.zfc.Sets.html#"><span class="id" title="library">Sets</span></a>.<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="zf.zfc.Axioms.html#"><span class="id" title="library">Axioms</span></a>.<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="zf.zfc.Cartesian.html#"><span class="id" title="library">Cartesian</span></a>.<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="zf.zfc.Omega.html#"><span class="id" title="library">Omega</span></a>.<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="zf.ens.EnsNotation.html#"><span class="id" title="library">EnsNotation</span></a>.<br/>
+
+<br/>
+<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">Arith.PeanoNat</span>.<br/>
+
+<br/>
+<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">Setoid</span> <span class="id" title="library">Morphisms</span>.<br/>
+
+<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="zf.ens.EnsLib.html#"><span class="id" title="library">EnsLib</span></a>.<br/>
+
+<br/>
+<span class="id" title="keyword">Set</span> <span class="id" title="var">Universe</span> <span class="id" title="var">Polymorphism</span>.<br/>
+<span class="id" title="keyword">Unset</span> <span class="id" title="var">Universe</span> <span class="id" title="var">Minimization</span> <span class="id" title="var">ToSet</span>.</div>
+
+<div class="doc">
+<a id="lab38"></a><h2 class="section">Numerals and their decoder</h2>
+
+<div class="paragraph"> </div>
+
+ Injectivity of the numerals: the atom clause of <span class="inlinecode"><a class="idref" href="zf.zfc.Sets.html#EQ"><span class="id" title="definition">EQ</span></a></span>. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Lemma</span> <a id="Nat_inj" class="idref" href="#Nat_inj"><span class="id" title="lemma">Nat_inj</span></a> :<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <a id="k1:1" class="idref" href="#k1:1"><span class="id" title="binder">k1</span></a> <a id="k2:2" class="idref" href="#k2:2"><span class="id" title="binder">k2</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>, <a class="idref" href="zf.zfc.Sets.html#EQ"><span class="id" title="definition">EQ</span></a> (<a class="idref" href="zf.zfc.Omega.html#Nat"><span class="id" title="definition">Nat</span></a> <a class="idref" href="zf.ens.EnsNat.html#k1:1"><span class="id" title="variable">k1</span></a>) (<a class="idref" href="zf.zfc.Omega.html#Nat"><span class="id" title="definition">Nat</span></a> <a class="idref" href="zf.ens.EnsNat.html#k2:2"><span class="id" title="variable">k2</span></a>) <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.ens.EnsNat.html#k1:1"><span class="id" title="variable">k1</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="zf.ens.EnsNat.html#k2:2"><span class="id" title="variable">k2</span></a>.<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+<span class="id" title="tactic">intros</span> <span class="id" title="var">k1</span> <span class="id" title="var">k2</span> <span class="id" title="var">H</span>. <span class="id" title="tactic">exact</span> <span class="id" title="var">H</span>. <span class="id" title="keyword">Qed</span>.</details>
+
+
+<br/>
+<span class="id" title="keyword">Definition</span> <a id="natOfEns" class="idref" href="#natOfEns"><span class="id" title="definition">natOfEns</span></a> (<a id="E:3" class="idref" href="#E:3"><span class="id" title="binder">E</span></a> : <a class="idref" href="zf.ens.EnsDefs.html#Ens"><span class="id" title="abbreviation">Ens</span></a>) : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a> :=<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">match</span> <a class="idref" href="zf.ens.EnsNat.html#E:3"><span class="id" title="variable">E</span></a> <span class="id" title="keyword">with</span><br/>
+&nbsp;&nbsp;| <a class="idref" href="zf.zfc.Sets.html#atom"><span class="id" title="constructor">atom</span></a> <span class="id" title="var">k</span> ⇒ <span class="id" title="var">k</span><br/>
+&nbsp;&nbsp;| <span class="id" title="var">_</span> ⇒ 0%<span class="id" title="var">nat</span><br/>
+&nbsp;&nbsp;<span class="id" title="keyword">end</span>.<br/>
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a id="natOfEns_Nat" class="idref" href="#natOfEns_Nat"><span class="id" title="lemma">natOfEns_Nat</span></a> : <span class="id" title="keyword">∀</span> <a id="k:5" class="idref" href="#k:5"><span class="id" title="binder">k</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>, <a class="idref" href="zf.ens.EnsNat.html#natOfEns"><span class="id" title="definition">natOfEns</span></a> (<a class="idref" href="zf.zfc.Omega.html#Nat"><span class="id" title="definition">Nat</span></a> <a class="idref" href="zf.ens.EnsNat.html#k:5"><span class="id" title="variable">k</span></a>) <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="zf.ens.EnsNat.html#k:5"><span class="id" title="variable">k</span></a>.<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+<span class="id" title="tactic">reflexivity</span>. <span class="id" title="keyword">Qed</span>.</details>
+</div>
+
+<div class="doc">
+<a id="lab39"></a><h2 class="section">Arithmetic</h2>
+
+<div class="paragraph"> </div>
+
+ Addition, through the decoder. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Definition</span> <a id="natZAdd" class="idref" href="#natZAdd"><span class="id" title="definition">natZAdd</span></a> (<a id="a:6" class="idref" href="#a:6"><span class="id" title="binder">a</span></a> <a id="b:7" class="idref" href="#b:7"><span class="id" title="binder">b</span></a> : <a class="idref" href="zf.ens.EnsDefs.html#Ens"><span class="id" title="abbreviation">Ens</span></a>) : <a class="idref" href="zf.ens.EnsDefs.html#Ens"><span class="id" title="abbreviation">Ens</span></a> := <a class="idref" href="zf.zfc.Omega.html#Nat"><span class="id" title="definition">Nat</span></a> (<a class="idref" href="zf.ens.EnsNat.html#natOfEns"><span class="id" title="definition">natOfEns</span></a> <a class="idref" href="zf.ens.EnsNat.html#a:6"><span class="id" title="variable">a</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Peano.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="zf.ens.EnsNat.html#natOfEns"><span class="id" title="definition">natOfEns</span></a> <a class="idref" href="zf.ens.EnsNat.html#b:7"><span class="id" title="variable">b</span></a>).<br/>
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a id="natZAdd_natZ" class="idref" href="#natZAdd_natZ"><span class="id" title="lemma">natZAdd_natZ</span></a> :<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <a id="k1:8" class="idref" href="#k1:8"><span class="id" title="binder">k1</span></a> <a id="k2:9" class="idref" href="#k2:9"><span class="id" title="binder">k2</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="zf.zfc.Sets.html#EQ"><span class="id" title="definition">EQ</span></a> (<a class="idref" href="zf.ens.EnsNat.html#natZAdd"><span class="id" title="definition">natZAdd</span></a> (<a class="idref" href="zf.zfc.Omega.html#Nat"><span class="id" title="definition">Nat</span></a> <a class="idref" href="zf.ens.EnsNat.html#k1:8"><span class="id" title="variable">k1</span></a>) (<a class="idref" href="zf.zfc.Omega.html#Nat"><span class="id" title="definition">Nat</span></a> <a class="idref" href="zf.ens.EnsNat.html#k2:9"><span class="id" title="variable">k2</span></a>)) (<a class="idref" href="zf.zfc.Omega.html#Nat"><span class="id" title="definition">Nat</span></a> (<a class="idref" href="zf.ens.EnsNat.html#k1:8"><span class="id" title="variable">k1</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Peano.html#0dacc1786c5ba797d47dd85006231633"><span class="id" title="notation">+</span></a> <a class="idref" href="zf.ens.EnsNat.html#k2:9"><span class="id" title="variable">k2</span></a>)).<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">k1</span> <span class="id" title="var">k2</span>. <span class="id" title="tactic">unfold</span> <a class="idref" href="zf.ens.EnsNat.html#natZAdd"><span class="id" title="definition">natZAdd</span></a>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">rewrite</span> (<a class="idref" href="zf.ens.EnsNat.html#natOfEns_Nat"><span class="id" title="lemma">natOfEns_Nat</span></a> <span class="id" title="var">k1</span>), (<a class="idref" href="zf.ens.EnsNat.html#natOfEns_Nat"><span class="id" title="lemma">natOfEns_Nat</span></a> <span class="id" title="var">k2</span>).<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="zf.zfc.Sets.html#EQ_refl"><span class="id" title="lemma">EQ_refl</span></a>.<br/>
+<span class="id" title="keyword">Qed</span>.</details>
+
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a id="natOfEns_sound" class="idref" href="#natOfEns_sound"><span class="id" title="lemma">natOfEns_sound</span></a> :<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <a id="a:10" class="idref" href="#a:10"><span class="id" title="binder">a</span></a> <a id="a':11" class="idref" href="#a':11"><span class="id" title="binder">a'</span></a> : <a class="idref" href="zf.ens.EnsDefs.html#Ens"><span class="id" title="abbreviation">Ens</span></a>, <a class="idref" href="zf.ens.EnsNat.html#a:10"><span class="id" title="variable">a</span></a> <a class="idref" href="zf.ens.EnsNotation.html#56c70c5580d7e0ebbc02994cf0c72d9e"><span class="id" title="notation">≃</span></a> <a class="idref" href="zf.ens.EnsNat.html#a':11"><span class="id" title="variable">a'</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.ens.EnsNat.html#natOfEns"><span class="id" title="definition">natOfEns</span></a> <a class="idref" href="zf.ens.EnsNat.html#a:10"><span class="id" title="variable">a</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="zf.ens.EnsNat.html#natOfEns"><span class="id" title="definition">natOfEns</span></a> <a class="idref" href="zf.ens.EnsNat.html#a':11"><span class="id" title="variable">a'</span></a>.<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> [<span class="id" title="var">n</span> | <span class="id" title="var">a1</span> <span class="id" title="var">a2</span> | <span class="id" title="var">I</span> <span class="id" title="var">f</span>] [<span class="id" title="var">n'</span> | <span class="id" title="var">b1</span> <span class="id" title="var">b2</span> | <span class="id" title="var">I'</span> <span class="id" title="var">f'</span>] <span class="id" title="var">H</span>; <span class="id" title="tactic">simpl</span> <span class="id" title="tactic">in</span> <span class="id" title="var">H</span> |- *;<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">solve</span> [ <span class="id" title="tactic">exact</span> <span class="id" title="var">H</span> | <span class="id" title="var">contradiction</span> | <span class="id" title="tactic">reflexivity</span> ].<br/>
+<span class="id" title="keyword">Qed</span>.</details>
+
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a id="natZAdd_sound" class="idref" href="#natZAdd_sound"><span class="id" title="lemma">natZAdd_sound</span></a> :<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <a id="a:12" class="idref" href="#a:12"><span class="id" title="binder">a</span></a> <a id="a':13" class="idref" href="#a':13"><span class="id" title="binder">a'</span></a> <a id="b:14" class="idref" href="#b:14"><span class="id" title="binder">b</span></a> <a id="b':15" class="idref" href="#b':15"><span class="id" title="binder">b'</span></a> : <a class="idref" href="zf.ens.EnsDefs.html#Ens"><span class="id" title="abbreviation">Ens</span></a>,<br/>
+&nbsp;&nbsp;<a class="idref" href="zf.ens.EnsNat.html#a:12"><span class="id" title="variable">a</span></a> <a class="idref" href="zf.ens.EnsNotation.html#56c70c5580d7e0ebbc02994cf0c72d9e"><span class="id" title="notation">≃</span></a> <a class="idref" href="zf.ens.EnsNat.html#a':13"><span class="id" title="variable">a'</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.ens.EnsNat.html#b:14"><span class="id" title="variable">b</span></a> <a class="idref" href="zf.ens.EnsNotation.html#56c70c5580d7e0ebbc02994cf0c72d9e"><span class="id" title="notation">≃</span></a> <a class="idref" href="zf.ens.EnsNat.html#b':15"><span class="id" title="variable">b'</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.ens.EnsNat.html#natZAdd"><span class="id" title="definition">natZAdd</span></a> <a class="idref" href="zf.ens.EnsNat.html#a:12"><span class="id" title="variable">a</span></a> <a class="idref" href="zf.ens.EnsNat.html#b:14"><span class="id" title="variable">b</span></a> <a class="idref" href="zf.ens.EnsNotation.html#56c70c5580d7e0ebbc02994cf0c72d9e"><span class="id" title="notation">≃</span></a> <a class="idref" href="zf.ens.EnsNat.html#natZAdd"><span class="id" title="definition">natZAdd</span></a> <a class="idref" href="zf.ens.EnsNat.html#a':13"><span class="id" title="variable">a'</span></a> <a class="idref" href="zf.ens.EnsNat.html#b':15"><span class="id" title="variable">b'</span></a>.<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+&nbsp;&nbsp;<span class="id" title="tactic">intros</span> <span class="id" title="var">a</span> <span class="id" title="var">a'</span> <span class="id" title="var">b</span> <span class="id" title="var">b'</span> <span class="id" title="var">Ha</span> <span class="id" title="var">Hb</span>. <span class="id" title="tactic">unfold</span> <a class="idref" href="zf.ens.EnsNat.html#natZAdd"><span class="id" title="definition">natZAdd</span></a>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">rewrite</span> (<a class="idref" href="zf.ens.EnsNat.html#natOfEns_sound"><span class="id" title="lemma">natOfEns_sound</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">Ha</span>), (<a class="idref" href="zf.ens.EnsNat.html#natOfEns_sound"><span class="id" title="lemma">natOfEns_sound</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">Hb</span>).<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="zf.zfc.Sets.html#EQ_refl"><span class="id" title="lemma">EQ_refl</span></a>.<br/>
+<span class="id" title="keyword">Qed</span>.</details>
+
+
+<br/>
+#[<span class="id" title="var">global</span>] <span class="id" title="keyword">Instance</span> <a id="natZAdd_Proper" class="idref" href="#natZAdd_Proper"><span class="id" title="instance">natZAdd_Proper</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Classes.Morphisms.html#Proper"><span class="id" title="class">Proper</span></a> (<a class="idref" href="zf.zfc.Sets.html#EQ"><span class="id" title="definition">EQ</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Classes.Morphisms.html#8dc5652698a6e16f72dd37bd17d3b973"><span class="id" title="notation">==&gt;</span></a> <a class="idref" href="zf.zfc.Sets.html#EQ"><span class="id" title="definition">EQ</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Classes.Morphisms.html#8dc5652698a6e16f72dd37bd17d3b973"><span class="id" title="notation">==&gt;</span></a> <a class="idref" href="zf.zfc.Sets.html#EQ"><span class="id" title="definition">EQ</span></a>) <a class="idref" href="zf.ens.EnsNat.html#natZAdd"><span class="id" title="definition">natZAdd</span></a>.<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+<span class="id" title="tactic">intros</span> <span class="id" title="var">a</span> <span class="id" title="var">a'</span> <span class="id" title="var">Ha</span> <span class="id" title="var">b</span> <span class="id" title="var">b'</span> <span class="id" title="var">Hb</span>; <span class="id" title="tactic">apply</span> <a class="idref" href="zf.ens.EnsNat.html#natZAdd_sound"><span class="id" title="lemma">natZAdd_sound</span></a>; <span class="id" title="tactic">assumption</span>. <span class="id" title="keyword">Qed</span>.</details>
+
+
+<br/>
+<span class="id" title="keyword">Definition</span> <a id="natZSucc" class="idref" href="#natZSucc"><span class="id" title="definition">natZSucc</span></a> (<a id="a:16" class="idref" href="#a:16"><span class="id" title="binder">a</span></a> : <a class="idref" href="zf.ens.EnsDefs.html#Ens"><span class="id" title="abbreviation">Ens</span></a>) : <a class="idref" href="zf.ens.EnsDefs.html#Ens"><span class="id" title="abbreviation">Ens</span></a> := <a class="idref" href="zf.zfc.Omega.html#Nat"><span class="id" title="definition">Nat</span></a> (<a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> (<a class="idref" href="zf.ens.EnsNat.html#natOfEns"><span class="id" title="definition">natOfEns</span></a> <a class="idref" href="zf.ens.EnsNat.html#a:16"><span class="id" title="variable">a</span></a>)).<br/>
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a id="natZSucc_natZ" class="idref" href="#natZSucc_natZ"><span class="id" title="lemma">natZSucc_natZ</span></a> : <span class="id" title="keyword">∀</span> <a id="k:17" class="idref" href="#k:17"><span class="id" title="binder">k</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>, <a class="idref" href="zf.zfc.Sets.html#EQ"><span class="id" title="definition">EQ</span></a> (<a class="idref" href="zf.ens.EnsNat.html#natZSucc"><span class="id" title="definition">natZSucc</span></a> (<a class="idref" href="zf.zfc.Omega.html#Nat"><span class="id" title="definition">Nat</span></a> <a class="idref" href="zf.ens.EnsNat.html#k:17"><span class="id" title="variable">k</span></a>)) (<a class="idref" href="zf.zfc.Omega.html#Nat"><span class="id" title="definition">Nat</span></a> (<a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#S"><span class="id" title="constructor">S</span></a> <a class="idref" href="zf.ens.EnsNat.html#k:17"><span class="id" title="variable">k</span></a>)).<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+<span class="id" title="tactic">intro</span> <span class="id" title="var">k</span>. <span class="id" title="tactic">unfold</span> <a class="idref" href="zf.ens.EnsNat.html#natZSucc"><span class="id" title="definition">natZSucc</span></a>. <span class="id" title="tactic">rewrite</span> (<a class="idref" href="zf.ens.EnsNat.html#natOfEns_Nat"><span class="id" title="lemma">natOfEns_Nat</span></a> <span class="id" title="var">k</span>). <span class="id" title="tactic">apply</span> <a class="idref" href="zf.zfc.Sets.html#EQ_refl"><span class="id" title="lemma">EQ_refl</span></a>. <span class="id" title="keyword">Qed</span>.</details>
+
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a id="natZSucc_sound" class="idref" href="#natZSucc_sound"><span class="id" title="lemma">natZSucc_sound</span></a> : <span class="id" title="keyword">∀</span> <a id="a:18" class="idref" href="#a:18"><span class="id" title="binder">a</span></a> <a id="a':19" class="idref" href="#a':19"><span class="id" title="binder">a'</span></a> : <a class="idref" href="zf.ens.EnsDefs.html#Ens"><span class="id" title="abbreviation">Ens</span></a>, <a class="idref" href="zf.ens.EnsNat.html#a:18"><span class="id" title="variable">a</span></a> <a class="idref" href="zf.ens.EnsNotation.html#56c70c5580d7e0ebbc02994cf0c72d9e"><span class="id" title="notation">≃</span></a> <a class="idref" href="zf.ens.EnsNat.html#a':19"><span class="id" title="variable">a'</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.ens.EnsNat.html#natZSucc"><span class="id" title="definition">natZSucc</span></a> <a class="idref" href="zf.ens.EnsNat.html#a:18"><span class="id" title="variable">a</span></a> <a class="idref" href="zf.ens.EnsNotation.html#56c70c5580d7e0ebbc02994cf0c72d9e"><span class="id" title="notation">≃</span></a> <a class="idref" href="zf.ens.EnsNat.html#natZSucc"><span class="id" title="definition">natZSucc</span></a> <a class="idref" href="zf.ens.EnsNat.html#a':19"><span class="id" title="variable">a'</span></a>.<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+<span class="id" title="tactic">intros</span> <span class="id" title="var">a</span> <span class="id" title="var">a'</span> <span class="id" title="var">Ha</span>. <span class="id" title="tactic">unfold</span> <a class="idref" href="zf.ens.EnsNat.html#natZSucc"><span class="id" title="definition">natZSucc</span></a>. <span class="id" title="tactic">rewrite</span> (<a class="idref" href="zf.ens.EnsNat.html#natOfEns_sound"><span class="id" title="lemma">natOfEns_sound</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">Ha</span>). <span class="id" title="tactic">apply</span> <a class="idref" href="zf.zfc.Sets.html#EQ_refl"><span class="id" title="lemma">EQ_refl</span></a>. <span class="id" title="keyword">Qed</span>.</details>
+
+
+<br/>
+#[<span class="id" title="var">global</span>] <span class="id" title="keyword">Instance</span> <a id="natZSucc_Proper" class="idref" href="#natZSucc_Proper"><span class="id" title="instance">natZSucc_Proper</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Classes.Morphisms.html#Proper"><span class="id" title="class">Proper</span></a> (<a class="idref" href="zf.zfc.Sets.html#EQ"><span class="id" title="definition">EQ</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Classes.Morphisms.html#8dc5652698a6e16f72dd37bd17d3b973"><span class="id" title="notation">==&gt;</span></a> <a class="idref" href="zf.zfc.Sets.html#EQ"><span class="id" title="definition">EQ</span></a>) <a class="idref" href="zf.ens.EnsNat.html#natZSucc"><span class="id" title="definition">natZSucc</span></a>.<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+<span class="id" title="tactic">intros</span> <span class="id" title="var">a</span> <span class="id" title="var">a'</span> <span class="id" title="var">Ha</span>; <span class="id" title="tactic">apply</span> <a class="idref" href="zf.ens.EnsNat.html#natZSucc_sound"><span class="id" title="lemma">natZSucc_sound</span></a>; <span class="id" title="tactic">assumption</span>. <span class="id" title="keyword">Qed</span>.</details>
+
+
+<br/>
+<span class="id" title="keyword">Definition</span> <a id="natZPred" class="idref" href="#natZPred"><span class="id" title="definition">natZPred</span></a> (<a id="a:20" class="idref" href="#a:20"><span class="id" title="binder">a</span></a> : <a class="idref" href="zf.ens.EnsDefs.html#Ens"><span class="id" title="abbreviation">Ens</span></a>) : <a class="idref" href="zf.ens.EnsDefs.html#Ens"><span class="id" title="abbreviation">Ens</span></a> := <a class="idref" href="zf.zfc.Omega.html#Nat"><span class="id" title="definition">Nat</span></a> (<a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Peano.html#pred"><span class="id" title="abbreviation">pred</span></a> (<a class="idref" href="zf.ens.EnsNat.html#natOfEns"><span class="id" title="definition">natOfEns</span></a> <a class="idref" href="zf.ens.EnsNat.html#a:20"><span class="id" title="variable">a</span></a>)).<br/>
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a id="natZPred_natZ" class="idref" href="#natZPred_natZ"><span class="id" title="lemma">natZPred_natZ</span></a> : <span class="id" title="keyword">∀</span> <a id="k:21" class="idref" href="#k:21"><span class="id" title="binder">k</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>, <a class="idref" href="zf.zfc.Sets.html#EQ"><span class="id" title="definition">EQ</span></a> (<a class="idref" href="zf.ens.EnsNat.html#natZPred"><span class="id" title="definition">natZPred</span></a> (<a class="idref" href="zf.zfc.Omega.html#Nat"><span class="id" title="definition">Nat</span></a> <a class="idref" href="zf.ens.EnsNat.html#k:21"><span class="id" title="variable">k</span></a>)) (<a class="idref" href="zf.zfc.Omega.html#Nat"><span class="id" title="definition">Nat</span></a> (<a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Peano.html#pred"><span class="id" title="abbreviation">pred</span></a> <a class="idref" href="zf.ens.EnsNat.html#k:21"><span class="id" title="variable">k</span></a>)).<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+<span class="id" title="tactic">intro</span> <span class="id" title="var">k</span>. <span class="id" title="tactic">unfold</span> <a class="idref" href="zf.ens.EnsNat.html#natZPred"><span class="id" title="definition">natZPred</span></a>. <span class="id" title="tactic">rewrite</span> (<a class="idref" href="zf.ens.EnsNat.html#natOfEns_Nat"><span class="id" title="lemma">natOfEns_Nat</span></a> <span class="id" title="var">k</span>). <span class="id" title="tactic">apply</span> <a class="idref" href="zf.zfc.Sets.html#EQ_refl"><span class="id" title="lemma">EQ_refl</span></a>. <span class="id" title="keyword">Qed</span>.</details>
+
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a id="natZPred_sound" class="idref" href="#natZPred_sound"><span class="id" title="lemma">natZPred_sound</span></a> : <span class="id" title="keyword">∀</span> <a id="a:22" class="idref" href="#a:22"><span class="id" title="binder">a</span></a> <a id="a':23" class="idref" href="#a':23"><span class="id" title="binder">a'</span></a> : <a class="idref" href="zf.ens.EnsDefs.html#Ens"><span class="id" title="abbreviation">Ens</span></a>, <a class="idref" href="zf.ens.EnsNat.html#a:22"><span class="id" title="variable">a</span></a> <a class="idref" href="zf.ens.EnsNotation.html#56c70c5580d7e0ebbc02994cf0c72d9e"><span class="id" title="notation">≃</span></a> <a class="idref" href="zf.ens.EnsNat.html#a':23"><span class="id" title="variable">a'</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="zf.ens.EnsNat.html#natZPred"><span class="id" title="definition">natZPred</span></a> <a class="idref" href="zf.ens.EnsNat.html#a:22"><span class="id" title="variable">a</span></a> <a class="idref" href="zf.ens.EnsNotation.html#56c70c5580d7e0ebbc02994cf0c72d9e"><span class="id" title="notation">≃</span></a> <a class="idref" href="zf.ens.EnsNat.html#natZPred"><span class="id" title="definition">natZPred</span></a> <a class="idref" href="zf.ens.EnsNat.html#a':23"><span class="id" title="variable">a'</span></a>.<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+<span class="id" title="tactic">intros</span> <span class="id" title="var">a</span> <span class="id" title="var">a'</span> <span class="id" title="var">Ha</span>. <span class="id" title="tactic">unfold</span> <a class="idref" href="zf.ens.EnsNat.html#natZPred"><span class="id" title="definition">natZPred</span></a>. <span class="id" title="tactic">rewrite</span> (<a class="idref" href="zf.ens.EnsNat.html#natOfEns_sound"><span class="id" title="lemma">natOfEns_sound</span></a> <span class="id" title="var">_</span> <span class="id" title="var">_</span> <span class="id" title="var">Ha</span>). <span class="id" title="tactic">apply</span> <a class="idref" href="zf.zfc.Sets.html#EQ_refl"><span class="id" title="lemma">EQ_refl</span></a>. <span class="id" title="keyword">Qed</span>.</details>
+
+
+<br/>
+#[<span class="id" title="var">global</span>] <span class="id" title="keyword">Instance</span> <a id="natZPred_Proper" class="idref" href="#natZPred_Proper"><span class="id" title="instance">natZPred_Proper</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Classes.Morphisms.html#Proper"><span class="id" title="class">Proper</span></a> (<a class="idref" href="zf.zfc.Sets.html#EQ"><span class="id" title="definition">EQ</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Classes.Morphisms.html#8dc5652698a6e16f72dd37bd17d3b973"><span class="id" title="notation">==&gt;</span></a> <a class="idref" href="zf.zfc.Sets.html#EQ"><span class="id" title="definition">EQ</span></a>) <a class="idref" href="zf.ens.EnsNat.html#natZPred"><span class="id" title="definition">natZPred</span></a>.<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+<span class="id" title="tactic">intros</span> <span class="id" title="var">a</span> <span class="id" title="var">a'</span> <span class="id" title="var">Ha</span>; <span class="id" title="tactic">apply</span> <a class="idref" href="zf.ens.EnsNat.html#natZPred_sound"><span class="id" title="lemma">natZPred_sound</span></a>; <span class="id" title="tactic">assumption</span>. <span class="id" title="keyword">Qed</span>.</details>
+</div>
+
+<div class="doc">
+<a id="lab40"></a><h2 class="section">Numerals, <span class="inlinecode">ω</span> and the other kinds</h2>
+
+<div class="paragraph"> </div>
+
+ Every numeral is a member of <span class="inlinecode">ω</span>. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Theorem</span> <a id="natZ_mem_natSet" class="idref" href="#natZ_mem_natSet"><span class="id" title="lemma">natZ_mem_natSet</span></a> : <span class="id" title="keyword">∀</span> <a id="n:24" class="idref" href="#n:24"><span class="id" title="binder">n</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>, <a class="idref" href="zf.ens.EnsDefs.html#natZ"><span class="id" title="definition">natZ</span></a> <a class="idref" href="zf.ens.EnsNat.html#n:24"><span class="id" title="variable">n</span></a> <a class="idref" href="zf.ens.EnsNotation.html#6622d4e42cd518b40d6aaf153e8e381d"><span class="id" title="notation">∈</span></a> <a class="idref" href="zf.ens.EnsNotation.html#a8f609adb203096d1864dd7da6384359"><span class="id" title="notation">ω</span></a>.<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+<span class="id" title="tactic">intro</span> <span class="id" title="var">n</span>. <span class="id" title="tactic">unfold</span> <a class="idref" href="zf.ens.EnsDefs.html#natZ"><span class="id" title="definition">natZ</span></a>, <a class="idref" href="zf.zfc.Omega.html#Omega"><span class="id" title="definition">Omega</span></a>, <a class="idref" href="zf.zfc.Sets.html#IN"><span class="id" title="definition">IN</span></a>. <span class="id" title="tactic">∃</span> <span class="id" title="var">n</span>. <span class="id" title="tactic">apply</span> <a class="idref" href="zf.zfc.Sets.html#EQ_refl"><span class="id" title="lemma">EQ_refl</span></a>. <span class="id" title="keyword">Qed</span>.</details>
+
+
+<br/>
+<span class="id" title="keyword">Theorem</span> <a id="natZ_not_set" class="idref" href="#natZ_not_set"><span class="id" title="lemma">natZ_not_set</span></a> : <span class="id" title="keyword">∀</span> <a id="n:25" class="idref" href="#n:25"><span class="id" title="binder">n</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>, <a class="idref" href="zf.zfc.Sets.html#is_set"><span class="id" title="definition">is_set</span></a> (<a class="idref" href="zf.ens.EnsDefs.html#natZ"><span class="id" title="definition">natZ</span></a> <a class="idref" href="zf.ens.EnsNat.html#n:25"><span class="id" title="variable">n</span></a>) <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#False"><span class="id" title="inductive">False</span></a>.<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+<span class="id" title="tactic">intros</span> <span class="id" title="var">n</span> <span class="id" title="var">H</span>. <span class="id" title="tactic">exact</span> <span class="id" title="var">H</span>. <span class="id" title="keyword">Qed</span>.</details>
+
+
+<br/>
+<span class="id" title="keyword">Theorem</span> <a id="natZ_zero_ne_empty" class="idref" href="#natZ_zero_ne_empty"><span class="id" title="lemma">natZ_zero_ne_empty</span></a> : <a class="idref" href="zf.ens.EnsDefs.html#natZ"><span class="id" title="definition">natZ</span></a> 0 <a class="idref" href="zf.ens.EnsNotation.html#56c70c5580d7e0ebbc02994cf0c72d9e"><span class="id" title="notation">≃</span></a> <a class="idref" href="zf.ens.EnsNotation.html#4ad1eb9fd493b4eb9938819463fd1145"><span class="id" title="notation">∅</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#False"><span class="id" title="inductive">False</span></a>.<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+<span class="id" title="tactic">intro</span> <span class="id" title="var">H</span>. <span class="id" title="tactic">exact</span> <span class="id" title="var">H</span>. <span class="id" title="keyword">Qed</span>.</details>
+
+
+<br/>
+<span class="id" title="keyword">Lemma</span> <a id="pair_self_mem_natId" class="idref" href="#pair_self_mem_natId"><span class="id" title="lemma">pair_self_mem_natId</span></a> :<br/>
+&nbsp;&nbsp;<span class="id" title="keyword">∀</span> <a id="n:26" class="idref" href="#n:26"><span class="id" title="binder">n</span></a> : <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#nat"><span class="id" title="inductive">nat</span></a>, <a class="idref" href="zf.ens.EnsNotation.html#3fe365dce6677aca0d17120cf8f53e84"><span class="id" title="notation">⟨</span></a> <a class="idref" href="zf.ens.EnsDefs.html#natZ"><span class="id" title="definition">natZ</span></a> <a class="idref" href="zf.ens.EnsNat.html#n:26"><span class="id" title="variable">n</span></a> <a class="idref" href="zf.ens.EnsNotation.html#3fe365dce6677aca0d17120cf8f53e84"><span class="id" title="notation">,</span></a> <a class="idref" href="zf.ens.EnsDefs.html#natZ"><span class="id" title="definition">natZ</span></a> <a class="idref" href="zf.ens.EnsNat.html#n:26"><span class="id" title="variable">n</span></a> <a class="idref" href="zf.ens.EnsNotation.html#3fe365dce6677aca0d17120cf8f53e84"><span class="id" title="notation">⟩</span></a> <a class="idref" href="zf.ens.EnsNotation.html#6622d4e42cd518b40d6aaf153e8e381d"><span class="id" title="notation">∈</span></a> <a class="idref" href="zf.ens.EnsDefs.html#natId"><span class="id" title="definition">natId</span></a>.<br/>
+<details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
+&nbsp;&nbsp;<span class="id" title="tactic">intro</span> <span class="id" title="var">n</span>; <span class="id" title="tactic">unfold</span> <a class="idref" href="zf.ens.EnsDefs.html#natId"><span class="id" title="definition">natId</span></a>.<br/>
+&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="zf.ens.EnsLib.html#IN_iUnion"><span class="id" title="lemma">IN_iUnion</span></a> <span class="id" title="keyword">with</span> (<span class="id" title="var">y</span> := <a class="idref" href="zf.ens.EnsDefs.html#natZ"><span class="id" title="definition">natZ</span></a> <span class="id" title="var">n</span>).<br/>
+&nbsp;&nbsp;- <span class="id" title="tactic">intros</span> <span class="id" title="var">u</span> <span class="id" title="var">v</span> <span class="id" title="var">Huv</span>. <span class="id" title="tactic">apply</span> <a class="idref" href="zf.zfc.Axioms.html#Sing_sound"><span class="id" title="lemma">Sing_sound</span></a>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="id" title="tactic">apply</span> <a class="idref" href="zf.zfc.Sets.html#EQ_tran"><span class="id" title="lemma">EQ_tran</span></a> <span class="id" title="keyword">with</span> (<a class="idref" href="zf.ens.EnsNotation.html#3fe365dce6677aca0d17120cf8f53e84"><span class="id" title="notation">⟨</span></a> <span class="id" title="var">u</span> <a class="idref" href="zf.ens.EnsNotation.html#3fe365dce6677aca0d17120cf8f53e84"><span class="id" title="notation">,</span></a> <span class="id" title="var">v</span> <a class="idref" href="zf.ens.EnsNotation.html#3fe365dce6677aca0d17120cf8f53e84"><span class="id" title="notation">⟩</span></a>).<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;+ <span class="id" title="tactic">apply</span> <a class="idref" href="zf.zfc.Cartesian.html#Couple_sound_right"><span class="id" title="lemma">Couple_sound_right</span></a>; <span class="id" title="tactic">exact</span> <span class="id" title="var">Huv</span>.<br/>
+&nbsp;&nbsp;&nbsp;&nbsp;+ <span class="id" title="tactic">apply</span> <a class="idref" href="zf.zfc.Cartesian.html#Couple_sound_left"><span class="id" title="lemma">Couple_sound_left</span></a>; <span class="id" title="tactic">exact</span> <span class="id" title="var">Huv</span>.<br/>
+&nbsp;&nbsp;- <span class="id" title="tactic">apply</span> <a class="idref" href="zf.ens.EnsNat.html#natZ_mem_natSet"><span class="id" title="lemma">natZ_mem_natSet</span></a>.<br/>
+&nbsp;&nbsp;- <span class="id" title="tactic">apply</span> <a class="idref" href="zf.zfc.Axioms.html#IN_Sing"><span class="id" title="lemma">IN_Sing</span></a>.<br/>
+<span class="id" title="keyword">Qed</span>.</details>
+</div>
+</div>
+
+<div id="footer">
+<a href="toc.html">Contents</a> · <a href="identifiers.html">Index</a> ·
+generated by <a href="https://rocq-prover.org/">rocqdoc</a>
+</div>
+
+</div>
+
+<script>
+// Open or close every proof on the page.
+(function () {
+  var button = document.getElementById("toggle-proofs");
+  var proofs = document.querySelectorAll("details.proof");
+  if (!button) return;
+  if (proofs.length === 0) { button.hidden = true; return; }
+  var open = false;
+  button.addEventListener("click", function () {
+    open = !open;
+    proofs.forEach(function (d) { d.open = open; });
+    button.textContent = open ? "Hide proofs" : "Show proofs";
+  });
+})();
+</script>
+
+</body>
+</html>

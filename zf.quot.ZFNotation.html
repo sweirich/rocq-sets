@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<link href="coqdoc.css" rel="stylesheet" type="text/css" />
+<title>rocq-sets</title>
+</head>
+
+<body>
+
+<div id="page">
+
+<div id="header">
+<a class="brand" href="toc.html">rocq-sets</a>
+<span class="tagline">ZF-style set theory in Rocq</span>
+<nav>
+<a href="toc.html">Contents</a>
+<a href="zf.Overview.html">Overview</a>
+<a href="zf.examples.STLC.html">Tutorial: STLC</a>
+<a href="zf.examples.CC.html">Tutorial: CC</a>
+<a href="identifiers.html">Index</a>
+<button id="toggle-proofs" type="button">Show proofs</button>
+</nav>
+</div>
+
+<div id="main">
+<h1 class="libtitle">zf.quot.ZFNotation</h1>
+
+
+
+<div class="doc">
+<a id="lab71"></a><h1 class="section">ZFNotation.v — the <span class="inlinecode"><span class="id" title="var">zf_scope</span></span> notations.</h1>
+
+
+<div class="paragraph"> </div>
+
+    Syntax for the <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#ZFSet"><span class="id" title="definition">ZFSet</span></a></span>-level operations.  Mirrors the symbols in
+    <span class="inlinecode"><span class="id" title="var">EnsNotation.v</span></span> but targets the quotient <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#ZFSet"><span class="id" title="definition">ZFSet</span></a></span> instead of <span class="inlinecode"><a class="idref" href="zf.ens.EnsDefs.html#Ens"><span class="id" title="abbreviation">Ens</span></a></span>;
+    equality on <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#ZFSet"><span class="id" title="definition">ZFSet</span></a></span> is Rocq's Leibniz <span class="inlinecode">=</span>, so there is no separate
+    <span class="inlinecode">≃</span> notation. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Export</span> <a class="idref" href="zf.quot.ZFDefs.html#"><span class="id" title="library">ZFDefs</span></a>.<br/>
+
+<br/>
+<span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">Setoid</span> <span class="id" title="library">Morphisms</span>.</div>
+
+<div class="doc">
+The scope is bound to the type <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#ZFSet"><span class="id" title="definition">ZFSet</span></a></span>, so the notations apply to the
+    arguments of every function that expects a <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#ZFSet"><span class="id" title="definition">ZFSet</span></a></span>. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Declare Scope</span> <span class="id" title="var">zf_scope</span>.<br/>
+<span class="id" title="keyword">Delimit</span> <span class="id" title="keyword">Scope</span> <span class="id" title="var">zf_scope</span> <span class="id" title="keyword">with</span> <span class="id" title="var">zf</span>.<br/>
+<span class="id" title="keyword">Bind Scope</span> <span class="id" title="var">zf_scope</span> <span class="id" title="keyword">with</span> <span class="id" title="var">ZFSet</span>.<br/>
+<span class="id" title="keyword">Open</span> <span class="id" title="keyword">Scope</span> <span class="id" title="var">zf_scope</span>.</div>
+
+<div class="doc">
+<a id="lab72"></a><h2 class="section">Constants</h2>
+
+<div class="paragraph"> </div>
+
+ The empty set <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#Empty"><span class="id" title="definition">Empty</span></a></span> and the set of natural numbers <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#Omega"><span class="id" title="definition">Omega</span></a></span>. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Notation</span> <a id="614ab3b25b620cd4a61abbf7a2f1ca6e" class="idref" href="#614ab3b25b620cd4a61abbf7a2f1ca6e"><span class="id" title="notation">&quot;</span></a>∅"   := <a class="idref" href="zf.quot.ZFSetCore.html#Empty"><span class="id" title="definition">Empty</span></a>   : <span class="id" title="var">zf_scope</span>.<br/>
+<span class="id" title="keyword">Notation</span> <a id="c973a8ea5491be62f66dae8f7ac8354e" class="idref" href="#c973a8ea5491be62f66dae8f7ac8354e"><span class="id" title="notation">&quot;</span></a>'ω'" := <a class="idref" href="zf.quot.ZFSetCore.html#Omega"><span class="id" title="definition">Omega</span></a>   : <span class="id" title="var">zf_scope</span>.</div>
+
+<div class="doc">
+<a id="lab73"></a><h2 class="section">Membership and inclusion</h2>
+
+<div class="paragraph"> </div>
+
+ <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#In"><span class="id" title="definition">In</span></a></span> and <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#Inc"><span class="id" title="definition">Inc</span></a></span>.  Both are at level 70, like <span class="inlinecode">=</span>. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Notation</span> <a id="d0327c876b129bffd9c09d2faa4e26a0" class="idref" href="#d0327c876b129bffd9c09d2faa4e26a0"><span class="id" title="notation">&quot;</span></a>x ∈ y" := (<a class="idref" href="zf.quot.ZFSetCore.html#In"><span class="id" title="definition">In</span></a> <span class="id" title="var">x</span> <span class="id" title="var">y</span>)<br/>
+&nbsp;&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 70, <span class="id" title="keyword">no</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">zf_scope</span>.<br/>
+<span class="id" title="keyword">Notation</span> <a id="afbc7dece2aa1f4a2249ba6f02f5faad" class="idref" href="#afbc7dece2aa1f4a2249ba6f02f5faad"><span class="id" title="notation">&quot;</span></a>x ⊆ y" := (<a class="idref" href="zf.quot.ZFSetCore.html#Inc"><span class="id" title="definition">Inc</span></a> <span class="id" title="var">x</span> <span class="id" title="var">y</span>)<br/>
+&nbsp;&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 70, <span class="id" title="keyword">no</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">zf_scope</span>.</div>
+
+<div class="doc">
+<a id="lab74"></a><h2 class="section">Set-formers</h2>
+
+<div class="paragraph"> </div>
+
+ The union <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#Union"><span class="id" title="definition">Union</span></a></span> and the intersection <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#Inter"><span class="id" title="definition">Inter</span></a></span> of a set of sets. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Notation</span> <a id="a5f090402d8533e0a7fe53b7b74e972c" class="idref" href="#a5f090402d8533e0a7fe53b7b74e972c"><span class="id" title="notation">&quot;</span></a>⋃ E"    := (<a class="idref" href="zf.quot.ZFSetCore.html#Union"><span class="id" title="definition">Union</span></a> <span class="id" title="var">E</span>)<br/>
+&nbsp;&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 35, <span class="id" title="tactic">right</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">zf_scope</span>.<br/>
+<span class="id" title="keyword">Notation</span> <a id="b3e29890f667a872f6815f6db9e07744" class="idref" href="#b3e29890f667a872f6815f6db9e07744"><span class="id" title="notation">&quot;</span></a>⋂ E"    := (<a class="idref" href="zf.quot.ZFSetCore.html#Inter"><span class="id" title="definition">Inter</span></a> <span class="id" title="var">E</span>)<br/>
+&nbsp;&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 35, <span class="id" title="tactic">right</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">zf_scope</span>.</div>
+
+<div class="doc">
+The singleton <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#Sing"><span class="id" title="definition">Sing</span></a></span> and the unordered pair <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#Paire"><span class="id" title="definition">Paire</span></a></span>. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Notation</span> <a id="1a78ae80dce3ceeab81d51d5871298fb" class="idref" href="#1a78ae80dce3ceeab81d51d5871298fb"><span class="id" title="notation">&quot;</span></a>{| x |}"     := (<a class="idref" href="zf.quot.ZFSetCore.html#Sing"><span class="id" title="definition">Sing</span></a> <span class="id" title="var">x</span>)      (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 0) : <span class="id" title="var">zf_scope</span>.<br/>
+<span class="id" title="keyword">Notation</span> <a id="c84b760d37361afd6d5136286b7d8251" class="idref" href="#c84b760d37361afd6d5136286b7d8251"><span class="id" title="notation">&quot;</span></a>{| x ; y |}" := (<a class="idref" href="zf.quot.ZFSetCore.html#Paire"><span class="id" title="definition">Paire</span></a> <span class="id" title="var">x</span> <span class="id" title="var">y</span>)   (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 0) : <span class="id" title="var">zf_scope</span>.</div>
+
+<div class="doc">
+Separation <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#Comp"><span class="id" title="definition">Comp</span></a></span>: the members <span class="inlinecode"><span class="id" title="var">x</span></span> of <span class="inlinecode"><span class="id" title="var">E</span></span> that satisfy <span class="inlinecode"><span class="id" title="var">P</span></span>. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Notation</span> <a id="20a5c8bc14ac747ee0e335df4250788a" class="idref" href="#20a5c8bc14ac747ee0e335df4250788a"><span class="id" title="notation">&quot;</span></a>⦃ x ∈ E | P ⦄" := (<a class="idref" href="zf.quot.ZFSetCore.html#Comp"><span class="id" title="definition">Comp</span></a> <span class="id" title="var">E</span> (<span class="id" title="keyword">fun</span> <a id="x:1" class="idref" href="#x:1"><span class="id" title="binder">x</span></a> ⇒ <span class="id" title="var">P</span>))<br/>
+&nbsp;&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 0, <span class="id" title="var">x</span> <span class="id" title="var">name</span>, <span class="id" title="var">E</span> <span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 90, <span class="id" title="var">P</span> <span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 99) : <span class="id" title="var">zf_scope</span>.</div>
+
+<div class="doc">
+The binary intersection <span class="inlinecode"><a class="idref" href="zf.quot.ZFDefs.html#BinInter"><span class="id" title="definition">BinInter</span></a></span> and union <span class="inlinecode"><a class="idref" href="zf.quot.ZFDefs.html#BinUnion"><span class="id" title="definition">BinUnion</span></a></span>. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Notation</span> <a id="c6dcac17d587b39e4c4e1c25d6ce8db5" class="idref" href="#c6dcac17d587b39e4c4e1c25d6ce8db5"><span class="id" title="notation">&quot;</span></a>x ∩ y" := (<a class="idref" href="zf.quot.ZFDefs.html#BinInter"><span class="id" title="definition">BinInter</span></a> <span class="id" title="var">x</span> <span class="id" title="var">y</span>)<br/>
+&nbsp;&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 51, <span class="id" title="tactic">right</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">zf_scope</span>.<br/>
+<span class="id" title="keyword">Notation</span> <a id="daa55b99f4aa8d8e4e0a84b30a756b72" class="idref" href="#daa55b99f4aa8d8e4e0a84b30a756b72"><span class="id" title="notation">&quot;</span></a>x ∪ y" := (<a class="idref" href="zf.quot.ZFDefs.html#BinUnion"><span class="id" title="definition">BinUnion</span></a> <span class="id" title="var">x</span> <span class="id" title="var">y</span>)<br/>
+&nbsp;&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 51, <span class="id" title="tactic">right</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">zf_scope</span>.</div>
+
+<div class="doc">
+Replacement <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#iUnion"><span class="id" title="definition">iUnion</span></a></span>: the union of the sets <span class="inlinecode"><a class="idref" href="zf.zfc.Axioms.html#F"><span class="id" title="inductive">F</span></a></span>, for <span class="inlinecode"><span class="id" title="var">x</span></span> in <span class="inlinecode"><span class="id" title="var">E</span></span>.  The
+    notation is right associative, so that unions nest like the binds of
+    a monad: <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">←</span> <span class="inlinecode"><span class="id" title="var">A</span></span> <span class="inlinecode">;;</span> <span class="inlinecode"><span class="id" title="var">y</span></span> <span class="inlinecode">←</span> <span class="inlinecode"><span class="id" title="var">B</span></span> <span class="inlinecode">;;</span> <span class="inlinecode"><a class="idref" href="zf.zfc.Axioms.html#F"><span class="id" title="inductive">F</span></a></span>. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Notation</span> <a id="55bde06927d3425b654fc39bf7e89040" class="idref" href="#55bde06927d3425b654fc39bf7e89040"><span class="id" title="notation">&quot;</span></a>x ← E ;; F" := (<a class="idref" href="zf.quot.ZFSetCore.html#iUnion"><span class="id" title="definition">iUnion</span></a> <span class="id" title="var">E</span> (<span class="id" title="keyword">fun</span> <a id="x:2" class="idref" href="#x:2"><span class="id" title="binder">x</span></a> ⇒ <span class="id" title="var">F</span>))<br/>
+&nbsp;&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 61, <span class="id" title="var">E</span> <span class="id" title="tactic">at</span> <span class="id" title="var">next</span> <span class="id" title="keyword">level</span>, <span class="id" title="tactic">right</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">zf_scope</span>.</div>
+
+<div class="doc">
+<a id="lab75"></a><h2 class="section">Ordered pairs</h2>
+
+<div class="paragraph"> </div>
+
+ The ordered pair <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#Couple"><span class="id" title="definition">Couple</span></a></span>. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Notation</span> <a id="b62a17faf9fb34bda7d72c2b77e05e58" class="idref" href="#b62a17faf9fb34bda7d72c2b77e05e58"><span class="id" title="notation">&quot;</span></a>⟨ x , y ⟩"    := (<a class="idref" href="zf.quot.ZFSetCore.html#Couple"><span class="id" title="definition">Couple</span></a> <span class="id" title="var">x</span> <span class="id" title="var">y</span>)  (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 0) : <span class="id" title="var">zf_scope</span>.</div>
+
+<div class="doc">
+A triple is a nested pair: <span class="inlinecode">⟨</span> <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode">,</span> <span class="inlinecode"><span class="id" title="var">b</span></span> <span class="inlinecode">,</span> <span class="inlinecode"><span class="id" title="var">c</span></span> <span class="inlinecode">⟩</span> <span class="inlinecode">=</span> <span class="inlinecode">⟨</span> <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode">,</span> <span class="inlinecode">⟨</span> <span class="inlinecode"><span class="id" title="var">b</span></span> <span class="inlinecode">,</span> <span class="inlinecode"><span class="id" title="var">c</span></span> <span class="inlinecode">⟩</span> <span class="inlinecode">⟩</span>. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Notation</span> <a id="598a6bef0578882692e0a3af1de634eb" class="idref" href="#598a6bef0578882692e0a3af1de634eb"><span class="id" title="notation">&quot;</span></a>⟨ a , b , c ⟩" :=<br/>
+&nbsp;&nbsp;(<a class="idref" href="zf.quot.ZFSetCore.html#Couple"><span class="id" title="definition">Couple</span></a> <span class="id" title="var">a</span> (<a class="idref" href="zf.quot.ZFSetCore.html#Couple"><span class="id" title="definition">Couple</span></a> <span class="id" title="var">b</span> <span class="id" title="var">c</span>)) (<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 0) : <span class="id" title="var">zf_scope</span>.</div>
+
+<div class="doc">
+Pattern-binding unions, <span class="inlinecode"><a class="idref" href="zf.quot.ZFDefs.html#iUnion_pat"><span class="id" title="definition">iUnion_pat</span></a></span> and <span class="inlinecode"><a class="idref" href="zf.quot.ZFDefs.html#iUnion_pat3"><span class="id" title="definition">iUnion_pat3</span></a></span>.  When each
+    member of <span class="inlinecode"><span class="id" title="var">E</span></span> is a pair, <span class="inlinecode">'⟨</span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">,</span> <span class="inlinecode"><span class="id" title="var">y</span></span> <span class="inlinecode">⟩</span> <span class="inlinecode">←</span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode">;;</span> <span class="inlinecode"><a class="idref" href="zf.zfc.Axioms.html#F"><span class="id" title="inductive">F</span></a></span> binds <span class="inlinecode"><span class="id" title="var">x</span></span> to its first
+    component and <span class="inlinecode"><span class="id" title="var">y</span></span> to its second; for triples,
+    <span class="inlinecode">'⟨</span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">,</span> <span class="inlinecode"><span class="id" title="var">y</span></span> <span class="inlinecode">,</span> <span class="inlinecode"><span class="id" title="var">z</span></span> <span class="inlinecode">⟩</span> <span class="inlinecode">←</span> <span class="inlinecode"><span class="id" title="var">E</span></span> <span class="inlinecode">;;</span> <span class="inlinecode"><a class="idref" href="zf.zfc.Axioms.html#F"><span class="id" title="inductive">F</span></a></span> binds the three components.  The leading
+    apostrophe distinguishes these from the pair and triple notations. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Notation</span> <a id="9067d8568c241bd3bd206c0ca630e130" class="idref" href="#9067d8568c241bd3bd206c0ca630e130"><span class="id" title="notation">&quot;</span></a>''⟨' x , y '⟩' ← E ;; F" := (<a class="idref" href="zf.quot.ZFDefs.html#iUnion_pat"><span class="id" title="definition">iUnion_pat</span></a> <span class="id" title="var">E</span> (<span class="id" title="keyword">fun</span> <a id="x:3" class="idref" href="#x:3"><span class="id" title="binder">x</span></a> <a id="y:4" class="idref" href="#y:4"><span class="id" title="binder">y</span></a> ⇒ <span class="id" title="var">F</span>))<br/>
+&nbsp;&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 61, <span class="id" title="var">x</span> <span class="id" title="var">name</span>, <span class="id" title="var">y</span> <span class="id" title="var">name</span>, <span class="id" title="var">E</span> <span class="id" title="tactic">at</span> <span class="id" title="var">next</span> <span class="id" title="keyword">level</span>, <span class="id" title="tactic">right</span> <span class="id" title="keyword">associativity</span>)<br/>
+&nbsp;&nbsp;: <span class="id" title="var">zf_scope</span>.<br/>
+
+<br/>
+<span class="id" title="keyword">Notation</span> <a id="00b606683f0fe88d83b3e927f588e764" class="idref" href="#00b606683f0fe88d83b3e927f588e764"><span class="id" title="notation">&quot;</span></a>''⟨' x , y , z '⟩' ← E ;; F" := (<a class="idref" href="zf.quot.ZFDefs.html#iUnion_pat3"><span class="id" title="definition">iUnion_pat3</span></a> <span class="id" title="var">E</span> (<span class="id" title="keyword">fun</span> <a id="x:5" class="idref" href="#x:5"><span class="id" title="binder">x</span></a> <a id="y:6" class="idref" href="#y:6"><span class="id" title="binder">y</span></a> <a id="z:7" class="idref" href="#z:7"><span class="id" title="binder">z</span></a> ⇒ <span class="id" title="var">F</span>))<br/>
+&nbsp;&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 61, <span class="id" title="var">x</span> <span class="id" title="var">name</span>, <span class="id" title="var">y</span> <span class="id" title="var">name</span>, <span class="id" title="var">z</span> <span class="id" title="var">name</span>, <span class="id" title="var">E</span> <span class="id" title="tactic">at</span> <span class="id" title="var">next</span> <span class="id" title="keyword">level</span>, <span class="id" title="tactic">right</span> <span class="id" title="keyword">associativity</span>)<br/>
+&nbsp;&nbsp;: <span class="id" title="var">zf_scope</span>.</div>
+
+<div class="doc">
+The cartesian product <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#Prod"><span class="id" title="definition">Prod</span></a></span>.  It is right associative, like the
+    triple notation: the members of <span class="inlinecode"><span class="id" title="var">A</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">B</span></span> <span class="inlinecode">×</span> <span class="inlinecode"><span class="id" title="var">C</span></span> are the triples
+    <span class="inlinecode">⟨</span> <span class="inlinecode"><span class="id" title="var">a</span></span> <span class="inlinecode">,</span> <span class="inlinecode"><span class="id" title="var">b</span></span> <span class="inlinecode">,</span> <span class="inlinecode"><span class="id" title="var">c</span></span> <span class="inlinecode">⟩</span>. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Notation</span> <a id="2b8eab5d2c1421c285ed27097b7414ba" class="idref" href="#2b8eab5d2c1421c285ed27097b7414ba"><span class="id" title="notation">&quot;</span></a>A × B" := (<a class="idref" href="zf.quot.ZFSetCore.html#Prod"><span class="id" title="definition">Prod</span></a> <span class="id" title="var">A</span> <span class="id" title="var">B</span>)<br/>
+&nbsp;&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 38, <span class="id" title="tactic">right</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">zf_scope</span>.</div>
+
+<div class="doc">
+The dependent sum <span class="inlinecode"><a class="idref" href="zf.quot.ZFDefs.html#Sig"><span class="id" title="definition">Sig</span></a></span>: the pairs <span class="inlinecode">⟨</span> <span class="inlinecode"><span class="id" title="var">x</span></span> <span class="inlinecode">,</span> <span class="inlinecode"><span class="id" title="var">y</span></span> <span class="inlinecode">⟩</span> with <span class="inlinecode"><span class="id" title="var">x</span></span> in <span class="inlinecode"><span class="id" title="var">A</span></span> and <span class="inlinecode"><span class="id" title="var">y</span></span>
+    in <span class="inlinecode"><span class="id" title="var">B</span></span>. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Notation</span> <a id="6d95123b0f5ef72c6650fcc8fa1596c1" class="idref" href="#6d95123b0f5ef72c6650fcc8fa1596c1"><span class="id" title="notation">&quot;</span></a>'Σ[' x ∈ A ] B" := (<a class="idref" href="zf.quot.ZFDefs.html#Sig"><span class="id" title="definition">Sig</span></a> <span class="id" title="var">A</span> (<span class="id" title="keyword">fun</span> <a id="x:8" class="idref" href="#x:8"><span class="id" title="binder">x</span></a> ⇒ <span class="id" title="var">B</span>))<br/>
+&nbsp;&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 200, <span class="id" title="var">x</span> <span class="id" title="var">name</span>, <span class="id" title="var">A</span> <span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 90, <span class="id" title="tactic">right</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">zf_scope</span>.</div>
+
+<div class="doc">
+<a id="lab76"></a><h2 class="section">Functions</h2>
+
+<div class="paragraph"> </div>
+
+ The function space <span class="inlinecode"><a class="idref" href="zf.quot.ZFDefs.html#Pi"><span class="id" title="definition">Pi</span></a></span>: the functions that map each <span class="inlinecode"><span class="id" title="var">x</span></span> in <span class="inlinecode"><span class="id" title="var">A</span></span> to a
+    member of <span class="inlinecode"><span class="id" title="var">B</span></span>. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Notation</span> <a id="c35730bac862ba10e4a84823decd76e2" class="idref" href="#c35730bac862ba10e4a84823decd76e2"><span class="id" title="notation">&quot;</span></a>'Π[' x ∈ A ] B" := (<a class="idref" href="zf.quot.ZFDefs.html#Pi"><span class="id" title="definition">Pi</span></a> <span class="id" title="var">A</span> (<span class="id" title="keyword">fun</span> <a id="x:9" class="idref" href="#x:9"><span class="id" title="binder">x</span></a> ⇒ <span class="id" title="var">B</span>))<br/>
+&nbsp;&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 200, <span class="id" title="var">x</span> <span class="id" title="var">name</span>, <span class="id" title="var">A</span> <span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 90, <span class="id" title="tactic">right</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">zf_scope</span>.</div>
+
+<div class="doc">
+The non-dependent case of <span class="inlinecode"><a class="idref" href="zf.quot.ZFDefs.html#Pi"><span class="id" title="definition">Pi</span></a></span>: the functions from <span class="inlinecode"><span class="id" title="var">A</span></span> to <span class="inlinecode"><span class="id" title="var">B</span></span>.  It is
+    declared after the dependent notation, so a <span class="inlinecode"><a class="idref" href="zf.quot.ZFDefs.html#Pi"><span class="id" title="definition">Pi</span></a></span> whose codomain does
+    not mention the bound variable is printed with the arrow. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Notation</span> <a id="d8e918f6a932fbea8fb360d48ef6ee2f" class="idref" href="#d8e918f6a932fbea8fb360d48ef6ee2f"><span class="id" title="notation">&quot;</span></a>A ⇒ B" := (<a class="idref" href="zf.quot.ZFDefs.html#Pi"><span class="id" title="definition">Pi</span></a> <span class="id" title="var">A</span> (<span class="id" title="keyword">fun</span> <span class="id" title="var">_</span> ⇒ <span class="id" title="var">B</span>))<br/>
+&nbsp;&nbsp;(<span class="id" title="tactic">at</span> <span class="id" title="keyword">level</span> 60, <span class="id" title="tactic">right</span> <span class="id" title="keyword">associativity</span>) : <span class="id" title="var">zf_scope</span>.</div>
+
+<div class="doc">
+Function application <span class="inlinecode"><a class="idref" href="zf.quot.ZFDefs.html#applyFun"><span class="id" title="definition">applyFun</span></a></span>. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Notation</span> <a id="15dba7c9f93be8f000546bab05361e21" class="idref" href="#15dba7c9f93be8f000546bab05361e21"><span class="id" title="notation">&quot;</span></a>E [ F ]" := (<a class="idref" href="zf.quot.ZFDefs.html#applyFun"><span class="id" title="definition">applyFun</span></a> <span class="id" title="var">E</span> <span class="id" title="var">F</span>) : <span class="id" title="var">zf_scope</span>.</div>
+
+<div class="doc">
+<a id="lab77"></a><h2 class="section">Natural numbers</h2>
+
+<div class="paragraph"> </div>
+
+ A Rocq natural number is read as a <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#ZFSet"><span class="id" title="definition">ZFSet</span></a></span> where one is expected. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Coercion</span> <a class="idref" href="zf.quot.ZFSetCore.html#natZ"><span class="id" title="definition">natZ</span></a> <a class="idref" href="zf.quot.ZFSetCore.html#natZ"><span class="id" title="definition">:</span></a> <a class="idref" href="zf.quot.ZFSetCore.html#natZ"><span class="id" title="definition">nat</span></a> <a class="idref" href="zf.quot.ZFSetCore.html#natZ"><span class="id" title="definition">&gt;-&gt;</span></a> <a class="idref" href="zf.quot.ZFSetCore.html#natZ"><span class="id" title="definition">ZFSet</span></a>.</div>
+
+<div class="doc">
+Addition <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#natZAdd"><span class="id" title="definition">natZAdd</span></a></span>. 
+</div>
+<div class="code">
+<span class="id" title="keyword">Notation</span> <a id="6c3811d602dbe861bbf0ae25d53f6869" class="idref" href="#6c3811d602dbe861bbf0ae25d53f6869"><span class="id" title="notation">&quot;</span></a>E + F" := (<a class="idref" href="zf.quot.ZFSetCore.html#natZAdd"><span class="id" title="definition">natZAdd</span></a> <span class="id" title="var">E</span> <span class="id" title="var">F</span>) : <span class="id" title="var">zf_scope</span>.</div>
+</div>
+
+<div id="footer">
+<a href="toc.html">Contents</a> · <a href="identifiers.html">Index</a> ·
+generated by <a href="https://rocq-prover.org/">rocqdoc</a>
+</div>
+
+</div>
+
+<script>
+// Open or close every proof on the page.
+(function () {
+  var button = document.getElementById("toggle-proofs");
+  var proofs = document.querySelectorAll("details.proof");
+  if (!button) return;
+  if (proofs.length === 0) { button.hidden = true; return; }
+  var open = false;
+  button.addEventListener("click", function () {
+    open = !open;
+    proofs.forEach(function (d) { d.open = open; });
+    button.textContent = open ? "Hide proofs" : "Show proofs";
+  });
+})();
+</script>
+
+</body>
+</html>
