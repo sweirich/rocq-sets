@@ -41,8 +41,8 @@ my @groups = (
         zf.quot.ZFSetFacts zf.quot.Foundation zf.quot.Diagonal
         zf.quot.Projections zf.quot.PiFacts)] ],
   [ 'Universes',
-    'Grothendieck universes: sets closed under the set-formers.  Not
-     exported by <code>zf.ZFSets</code>; require it explicitly.',
+    'Grothendieck universes: sets closed under the set-formers.  Also
+     exported by <code>zf.ZFSets</code>.',
     [qw(zf.quot.Universes)] ],
   [ 'The representation',
     '<code>ZFSet</code> is a quotient of the type <code>Ens</code> of
@@ -53,7 +53,7 @@ my @groups = (
         zf.ens.EnsNat)] ],
   [ 'Axioms',
     'The axioms that the library assumes, and what it derives from them.',
-    [qw(zf.utils.basics zf.utils.axioms)] ],
+    [qw(zf.logic.classical)] ],
 );
 
 # One-line descriptions for libraries without rocqdoc headers.

@@ -17,7 +17,7 @@
     that notation. *)
 
 Require Export ZFSetCore.
-Require Import utils.axioms.
+Require Import logic.classical.
 
 (* ================================================================== *)
 (** * Binary union and intersection *)
@@ -147,14 +147,14 @@ Definition isFunction (f : ZFSet) : Prop :=
   forall a b1 b2, In (Couple a b1) f -> In (Couple a b2) f -> b1 = b2.
 
 (** The unique member of a singleton, by Hilbert's [epsilon]
-    (derived in [utils/axioms.v]): [theOf {| b |} = b].  (It is not
+    (derived in [logic/classical.v]): [theOf {| b |} = b].  (It is not
     [Union {| b |}], which would be wrong for a number or couple [b]: the
     union of a singleton is always a set.) *)
 Definition theOf (S : ZFSet) : ZFSet := epsilon (inhabits Empty) (fun b => In b S).
 
 (** Set-theoretic function application: [applyFun f v] is the [b] with
     [⟨v,b⟩ ∈ f], chosen by Hilbert's [epsilon]
-    (derived in [utils/axioms.v]).  When [f] is functional and
+    (derived in [logic/classical.v]).  When [f] is functional and
     [v ∈ dom f] this is the unique output ([applyFun_edge]).
     Notation: [f [ v ]]. *)
 Definition applyFun (f v : ZFSet) : ZFSet :=

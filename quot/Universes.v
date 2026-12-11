@@ -39,14 +39,8 @@
     [U0] and for [U1] ([Paire_small] / [Paire_U1], [U0_Pi] / [U1_Pi], …);
     see the last section.  These are instances, not separate proofs.
 
-    This is the one part of [zf] that [ZFSets.v] does **not** re-export.
-    Requiring the umbrella therefore gets the set theory without committing to
-    a universe; a file that wants the universes asks for them:
-
-<<
-    Require Import zf.quot.Universes.
->>
-*)
+    Like the rest of the set theory, this module is re-exported by
+    [ZFSets.v]. *)
 
 Require zf.zfc.Sets.
 Require zf.zfc.Axioms.
@@ -61,16 +55,24 @@ Import zf.zfc.Omega.
 Import zf.zfc.Hierarchy.
 
 (* [EnsDefs] is imported (not just required) for the universe name [ulib],
-   which it declares; [ZFSets] is imported after it, so the ZFSet-level
+   which it declares; the [ZFSet] layers are imported after it, so the ZFSet-level
    names and notations shadow the [Ens]-level ones. *)
-Require Import utils.axioms.
+Require Import logic.classical.
 Require Import EnsDefs.
 Require EnsLib.
 Require EnsNat.
 
 
-(* The umbrella, which does _not_ re-export this file — no cycle. *)
-Require Import ZFSets.
+(* The layers of the set theory, imported one by one: the umbrella
+   [ZFSets] re-exports this file, so importing it here would cycle. *)
+Require Import ZFSetCore.
+Require Import ZFDefs.
+Require Import ZFNotation.
+Require Import ZFSetFacts.
+Require Import Foundation.
+Require Import Diagonal.
+Require Import Projections.
+Require Import PiFacts.
 
 (* ================================================================== *)
 (** * Preliminaries *)

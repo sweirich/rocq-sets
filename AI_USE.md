@@ -21,7 +21,7 @@ author. Claude wrote most of the Rocq code and comments.
 
 ## Code from elsewhere
 
-- **`utils/`** is adapted from the `theories/utils` directory of the
+- **`logic/`** is adapted from the `theories/utils` directory of the
   [`domains`](https://github.com/sweirich/domains) development, trimmed to
   what this library needs. It was written by Meven Lennon-Bertrand, not as
   part of this work.

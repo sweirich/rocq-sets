@@ -17,8 +17,7 @@
     ** Setup *)
 
 Require Import zf.ZFSets.
-Require Import zf.quot.Universes.
-Require zf.utils.axioms.
+Require zf.logic.classical.
 From Stdlib Require Import FunctionalExtensionality.
 
 Open Scope zf_scope.
@@ -208,7 +207,7 @@ Proof.
     apply cc_lam_empty. intros x Hx.
     apply in_props_mem with (P := B x); [ exact (HB x Hx) | ].
     exact (El_elim _ _ (applyFun_mem_of_pi _ _ g x Hg Hx)). }
-  destruct (axioms.excluded_middle_informative (exists h, h ∈ cc_prod A B))
+  destruct (classical.excluded_middle_informative (exists h, h ∈ cc_prod A B))
     as [[h Hh] | Hno].
   - replace (cc_prod A B) with {| ∅ |}; [ apply IN_Paire_right | ].
     apply set_ext_mem; [ typeclasses eauto | typeclasses eauto | ].

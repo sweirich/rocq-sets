@@ -6,8 +6,7 @@ zfc/Cartesian.v
 zfc/Omega.v
 zfc/Hierarchy.v
 
-utils/basics.v
-utils/axioms.v
+logic/classical.v
 
 ens/EnsDefs.v
 ens/EnsNotation.v
@@ -18,14 +17,11 @@ quot/ZFDefs.v
 quot/ZFNotation.v
 quot/ZFSetFacts.v
 quot/Foundation.v
-ZFSets.v
 quot/Diagonal.v
 quot/Projections.v
 quot/PiFacts.v
-
-# The universe tower [U0 ∈ U1] and its closure theory.  Deliberately NOT
-# re-exported by ZFSets.v: require it explicitly to get [U0] / [U1].
 quot/Universes.v
+ZFSets.v
 
 # A guided tour of the type ZFSet, its operations and their properties.
 Overview.v

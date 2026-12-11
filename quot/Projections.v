@@ -26,7 +26,7 @@ From Stdlib Require Import FunctionalExtensionality.
 From Stdlib Require Import Relation_Operators Morphisms.
 From Stdlib Require Import Wellfounded.Inclusion.
 
-Require Import utils.axioms.
+Require Import logic.classical.
 Require Import Sets.
 Require Import Axioms.
 Require Import Cartesian.

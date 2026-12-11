@@ -10,7 +10,7 @@ their laws, functions as sets of pairs, and Grothendieck universes U0 ∈ U1.
 Installed under the logical name `zf`.
 """
 maintainer: "Stephanie Weirich"
-authors: ["Stephanie Weirich" "Benjamin Werner (zfc)" "Meven Lennon-Bertrand (utils)"]
+authors: ["Stephanie Weirich" "Benjamin Werner (zfc)" "Meven Lennon-Bertrand (logic)"]
 license: ["MIT" "LGPL-2.1-or-later" "BSD-3-Clause"]
 homepage: "https://github.com/sweirich/rocq-sets"
 bug-reports: "https://github.com/sweirich/rocq-sets/issues"

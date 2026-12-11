@@ -15,7 +15,10 @@
         and notation;
 
       - [zf/quot/{Diagonal,Projections,PiFacts}.v] — further derived
-        constructions (diagonals, projections, Π-facts).
+        constructions (diagonals, projections, Π-facts);
+
+      - [zf/quot/Universes.v] — the Grothendieck universes [Univ@{i}],
+        their closure theory, and the named instances [U0 ∈ U1].
 
     This file is the _single_ module that code outside [zf] should import:
     [Require Import ZFSets] re-exports the whole public surface, so
@@ -23,14 +26,7 @@
 
     (The internal [zf/quot] files must NOT import this umbrella — that would
     cycle, since [ZFSets] re-exports them; they import [ZFSetFacts] and the
-    lower layers directly.)
-
-    One layer is deliberately left out: [zf/quot/Universes.v], the
-    Grothendieck universes [Univ@{i}] and their closure theory.  It sits _above_ this umbrella
-    (it imports it), so requiring [ZFSets] gives the set theory without
-    committing to a universe; a file that wants [U0] / [smallId] / [U1] adds
-
-        Require Import Universes. *)
+    lower layers directly.) *)
 
 (** ** The exported modules *)
 
@@ -42,3 +38,4 @@ Require Export Foundation.
 Require Export Diagonal.
 Require Export Projections.
 Require Export PiFacts.
+Require Export Universes.

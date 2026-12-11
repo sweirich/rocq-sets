@@ -28,12 +28,11 @@
     [zf.examples.CC].
 
     Each section ends its introduction by naming the modules where its
-    definitions and lemmas are found.  All of them except
-    [zf.quot.Universes] are exported by [zf.ZFSets].  In the HTML version
+    definitions and lemmas are found.  All of them are exported by
+    [zf.ZFSets].  In the HTML version
     every name in a [Check] also links to its definition. *)
 
 Require Import zf.ZFSets.
-Require Import zf.quot.Universes.
 
 (** The notations are declared in [zf.quot.ZFNotation].  They live in
     the scope [zf_scope], which is bound to the type [ZFSet] and opened by
@@ -386,12 +385,12 @@ Check (applyFun : ZFSet -> ZFSet -> ZFSet).
 Check (fun f v => eq_refl : f [ v ] = applyFun f v).
 
 (** [applyFun] is derived, with Hilbert's [epsilon] (from
-    [zf.utils.axioms]): it chooses a [b] such that [⟨ v , b ⟩ ∈ f].  For a
+    [zf.logic.classical]): it chooses a [b] such that [⟨ v , b ⟩ ∈ f].  For a
     function [f] with [v] in its domain that [b] is unique; when there is
     no such [b] the result is an unspecified value. *)
 
 Check (fun f v =>
-         eq_refl : f [ v ] = axioms.epsilon (inhabits ∅) (fun b => ⟨ v , b ⟩ ∈ f)).
+         eq_refl : f [ v ] = classical.epsilon (inhabits ∅) (fun b => ⟨ v , b ⟩ ∈ f)).
 
 (** A function is built from a Rocq function [g] as the graph
     [a ← A ;; {| ⟨ a , g a ⟩ |}].  Applying a graph computes. *)
@@ -441,9 +440,8 @@ Check (Below_wf : well_founded Below).
 
 (** ** Universes
 
-    The module [zf.quot.Universes], which [zf.ZFSets] does not export,
-    provides Grothendieck universes: sets that are closed under the
-    set-formers above.
+    The module [zf.quot.Universes] provides Grothendieck universes: sets
+    that are closed under the set-formers above.
 
     [ZFSet] itself is a single type, at one fixed Rocq universe level.
     The universes inside it are _universe polymorphic_: there is a set
@@ -627,16 +625,16 @@ Proof. intro H. exact (well_founded_ind InRel_wf P H). Qed.
 
 (** _Choice._  A set [E] of nonempty sets has a choice function: a
     function [f] on [E] with [f [ x ] ∈ x] for every [x ∈ E].  It is
-    built with Hilbert's [epsilon] (from [zf.utils.axioms]). *)
+    built with Hilbert's [epsilon] (from [zf.logic.classical]). *)
 
 Example ZFC_choice (E : ZFSet) :
   (forall x, x ∈ E -> exists y, y ∈ x) ->
   exists f, f ∈ (Π[ x ∈ E ] x) /\ forall x, x ∈ E -> f [ x ] ∈ x.
 Proof.
   intro Hne.
-  pose (g := fun x : ZFSet => axioms.epsilon (inhabits ∅) (fun y => y ∈ x)).
+  pose (g := fun x : ZFSet => classical.epsilon (inhabits ∅) (fun y => y ∈ x)).
   assert (Hg : forall x, x ∈ E -> g x ∈ x).
-  { intros x Hx. unfold g. apply axioms.epsilon_spec. exact (Hne x Hx). }
+  { intros x Hx. unfold g. apply classical.epsilon_spec. exact (Hne x Hx). }
   assert (Hf : (x ← E ;; {| ⟨ x , g x ⟩ |}) ∈ (Π[ x ∈ E ] x)).
   { apply iUnion_graph_mem_pi. exact Hg. }
   exists (x ← E ;; {| ⟨ x , g x ⟩ |}). split; [ exact Hf | ].
@@ -665,6 +663,6 @@ Qed.
     These are the assumptions of the library itself, as opposed to the
     axioms of ZFC, which it proves (see above).  The library assumes propositional and function extensionality,
     quotient types, and constructive indefinite description, from which it
-    derives excluded middle; see [zf.utils.axioms]. *)
+    derives excluded middle; see [zf.logic.classical]. *)
 
 Print Assumptions Union_Sing_example.

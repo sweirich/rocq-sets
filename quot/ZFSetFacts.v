@@ -26,7 +26,7 @@ Require Import ZFSetCore.
 Require Import ZFDefs.
 Require Import ZFNotation.
 From Stdlib Require Import PeanoNat.
-Require Import utils.axioms.
+Require Import logic.classical.
 
 (* State and reason in the ZFSet-level notations ([zf_scope]); the
    Ens-level [ens_scope] (opened transitively by the core) is closed so

@@ -24,7 +24,7 @@ Import zf.zfc.Cartesian.
 Import zf.zfc.Omega.
 Import zf.zfc.Hierarchy.
 
-Require Import utils.axioms.
+Require Import logic.classical.
 Require Import EnsNotation.
 Require EnsLib.
 Require EnsNat.
@@ -76,7 +76,7 @@ From Stdlib Require Import Setoid Morphisms.
     Operations that take a function argument ([iUnion], [Pi])
     are lifted via [repr], which chooses a representative of a
     [ZFSet] using [constructive_indefinite_description]
-    ([utils/axioms.v]). *)
+    ([logic/classical.v]). *)
 
 (** ** The quotient type
 
