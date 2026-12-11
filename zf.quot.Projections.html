@@ -30,7 +30,7 @@
 
 
 <div class="doc">
-<a id="lab105"></a><h1 class="section">Projections.v — the <span class="inlinecode"><a class="idref" href="zf.quot.Projections.html#FST"><span class="id" title="definition">FST</span></a></span> / <span class="inlinecode"><a class="idref" href="zf.quot.Projections.html#SND"><span class="id" title="definition">SND</span></a></span> operations on ZFSets.</h1>
+<a id="lab103"></a><h1 class="section">Projections.v — the <span class="inlinecode"><a class="idref" href="zf.quot.Projections.html#FST"><span class="id" title="definition">FST</span></a></span> / <span class="inlinecode"><a class="idref" href="zf.quot.Projections.html#SND"><span class="id" title="definition">SND</span></a></span> operations on ZFSets.</h1>
 
 
 <div class="paragraph"> </div>
@@ -52,7 +52,7 @@
     recursion over the relation <span class="inlinecode"><a class="idref" href="zf.quot.Projections.html#projBelow"><span class="id" title="definition">projBelow</span></a></span> ("is a component of a couple
     member of") — well-founded by <span class="inlinecode"><span class="id" title="var">Foundation.Below_wf</span></span>, now that couples are
     primitive.  Whether a value is a couple is decided by <span class="inlinecode"><a class="idref" href="zf.quot.Projections.html#isCoupleb"><span class="id" title="definition">isCoupleb</span></a></span>, which
-    reads the constructor of a representative through <span class="inlinecode"><a class="idref" href="zf.utils.axioms.html#quot_rec"><span class="id" title="definition">quot_rec</span></a></span>; it needs
+    reads the constructor of a representative through <span class="inlinecode"><a class="idref" href="zf.logic.classical.html#quot_rec"><span class="id" title="definition">quot_rec</span></a></span>; it needs
     no choice or excluded middle.  Working directly on <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#ZFSet"><span class="id" title="definition">ZFSet</span></a></span> (whose
     equality is Leibniz <span class="inlinecode">=</span>) keeps these ordinary Rocq functions.
 
@@ -69,7 +69,7 @@
 <span class="id" title="keyword">From</span> <span class="id" title="var">Stdlib</span> <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <span class="id" title="library">Wellfounded.Inclusion</span>.<br/>
 
 <br/>
-<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="zf.utils.axioms.html#"><span class="id" title="library">utils.axioms</span></a>.<br/>
+<span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="zf.logic.classical.html#"><span class="id" title="library">logic.classical</span></a>.<br/>
 <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="zf.zfc.Sets.html#"><span class="id" title="library">Sets</span></a>.<br/>
 <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="zf.zfc.Axioms.html#"><span class="id" title="library">Axioms</span></a>.<br/>
 <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="zf.zfc.Cartesian.html#"><span class="id" title="library">Cartesian</span></a>.<br/>
@@ -81,7 +81,7 @@
 <span class="id" title="keyword">Require</span> <span class="id" title="keyword">Import</span> <a class="idref" href="zf.quot.Foundation.html#"><span class="id" title="library">Foundation</span></a>.</div>
 
 <div class="doc">
-<a id="lab106"></a><h2 class="section">Membership helpers for the <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#mk"><span class="id" title="definition">mk</span></a></span>/<span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#repr"><span class="id" title="definition">repr</span></a></span>/<span class="inlinecode"><a class="idref" href="zf.zfc.Sets.html#sup"><span class="id" title="constructor">sup</span></a></span> interface</h2>
+<a id="lab104"></a><h2 class="section">Membership helpers for the <span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#mk"><span class="id" title="definition">mk</span></a></span>/<span class="inlinecode"><a class="idref" href="zf.quot.ZFSetCore.html#repr"><span class="id" title="definition">repr</span></a></span>/<span class="inlinecode"><a class="idref" href="zf.zfc.Sets.html#sup"><span class="id" title="constructor">sup</span></a></span> interface</h2>
 
 </div>
 <div class="code">
@@ -134,7 +134,7 @@
 </div>
 
 <div class="doc">
-<a id="lab107"></a><h2 class="section">Couples</h2>
+<a id="lab105"></a><h2 class="section">Couples</h2>
 
 </div>
 <div class="code">
@@ -163,12 +163,12 @@
 
 
 <br/>
-<span class="id" title="keyword">Definition</span> <a id="isCoupleb" class="idref" href="#isCoupleb"><span class="id" title="definition">isCoupleb</span></a> : <a class="idref" href="zf.quot.ZFSetCore.html#ZFSet"><span class="id" title="definition">ZFSet</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a> := <a class="idref" href="zf.utils.axioms.html#quot_rec"><span class="id" title="definition">quot_rec</span></a> <a class="idref" href="zf.quot.Projections.html#is_pairb"><span class="id" title="definition">is_pairb</span></a>.<br/>
+<span class="id" title="keyword">Definition</span> <a id="isCoupleb" class="idref" href="#isCoupleb"><span class="id" title="definition">isCoupleb</span></a> : <a class="idref" href="zf.quot.ZFSetCore.html#ZFSet"><span class="id" title="definition">ZFSet</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#::type_scope:x_'-&gt;'_x"><span class="id" title="notation">→</span></a> <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Datatypes.html#bool"><span class="id" title="inductive">bool</span></a> := <a class="idref" href="zf.logic.classical.html#quot_rec"><span class="id" title="definition">quot_rec</span></a> <a class="idref" href="zf.quot.Projections.html#is_pairb"><span class="id" title="definition">is_pairb</span></a>.<br/>
 
 <br/>
 <span class="id" title="keyword">Lemma</span> <a id="isCoupleb_mk" class="idref" href="#isCoupleb_mk"><span class="id" title="lemma">isCoupleb_mk</span></a> : <span class="id" title="keyword">∀</span> <a id="e:18" class="idref" href="#e:18"><span class="id" title="binder">e</span></a> : <a class="idref" href="zf.zfc.Sets.html#Ens"><span class="id" title="inductive">Ens</span></a>, <a class="idref" href="zf.quot.Projections.html#isCoupleb"><span class="id" title="definition">isCoupleb</span></a> (<a class="idref" href="zf.quot.ZFSetCore.html#mk"><span class="id" title="definition">mk</span></a> <a class="idref" href="zf.quot.Projections.html#e:18"><span class="id" title="variable">e</span></a>) <a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Logic.html#6cd0f7b28b6092304087c7049437bb1a"><span class="id" title="notation">=</span></a> <a class="idref" href="zf.quot.Projections.html#is_pairb"><span class="id" title="definition">is_pairb</span></a> <a class="idref" href="zf.quot.Projections.html#e:18"><span class="id" title="variable">e</span></a>.<br/>
 <details class="proof"><summary><span class="id" title="keyword">Proof</span>.</summary>
-<span class="id" title="tactic">intro</span> <span class="id" title="var">e</span>. <span class="id" title="tactic">unfold</span> <a class="idref" href="zf.quot.Projections.html#isCoupleb"><span class="id" title="definition">isCoupleb</span></a>, <a class="idref" href="zf.quot.ZFSetCore.html#mk"><span class="id" title="definition">mk</span></a>. <span class="id" title="tactic">apply</span> <a class="idref" href="zf.utils.axioms.html#quot_rec_eq"><span class="id" title="lemma">quot_rec_eq</span></a>. <span class="id" title="keyword">Qed</span>.</details>
+<span class="id" title="tactic">intro</span> <span class="id" title="var">e</span>. <span class="id" title="tactic">unfold</span> <a class="idref" href="zf.quot.Projections.html#isCoupleb"><span class="id" title="definition">isCoupleb</span></a>, <a class="idref" href="zf.quot.ZFSetCore.html#mk"><span class="id" title="definition">mk</span></a>. <span class="id" title="tactic">apply</span> <a class="idref" href="zf.logic.classical.html#quot_rec_eq"><span class="id" title="lemma">quot_rec_eq</span></a>. <span class="id" title="keyword">Qed</span>.</details>
 
 
 <br/>
@@ -202,7 +202,7 @@
 </div>
 
 <div class="doc">
-<a id="lab108"></a><h2 class="section">The recursion: rank order and the generic step</h2>
+<a id="lab106"></a><h2 class="section">The recursion: rank order and the generic step</h2>
 
 </div>
 <div class="code">
@@ -260,7 +260,7 @@
 &nbsp;&nbsp;<a class="idref" href="http://rocq-prover.org/doc/V9.0.1/stdlib//Corelib.Init.Wf.html#Fix"><span class="id" title="definition">Fix</span></a> <a class="idref" href="zf.quot.Projections.html#wf_projBelow"><span class="id" title="lemma">wf_projBelow</span></a> (<span class="id" title="keyword">fun</span> <span class="id" title="var">_</span> ⇒ <a class="idref" href="zf.quot.ZFSetCore.html#ZFSet"><span class="id" title="definition">ZFSet</span></a>) (<a class="idref" href="zf.quot.Projections.html#proj_step"><span class="id" title="definition">proj_step</span></a> <a class="idref" href="zf.quot.Projections.html#base:40"><span class="id" title="variable">base</span></a>).</div>
 
 <div class="doc">
-<a id="lab109"></a><h2 class="section">Unfolding lemmas for the generic recursor</h2>
+<a id="lab107"></a><h2 class="section">Unfolding lemmas for the generic recursor</h2>
 
 </div>
 <div class="code">
@@ -335,7 +335,7 @@
 </div>
 
 <div class="doc">
-<a id="lab110"></a><h2 class="section"><span class="inlinecode"><a class="idref" href="zf.quot.Projections.html#FST"><span class="id" title="definition">FST</span></a></span> and <span class="inlinecode"><a class="idref" href="zf.quot.Projections.html#SND"><span class="id" title="definition">SND</span></a></span></h2>
+<a id="lab108"></a><h2 class="section"><span class="inlinecode"><a class="idref" href="zf.quot.Projections.html#FST"><span class="id" title="definition">FST</span></a></span> and <span class="inlinecode"><a class="idref" href="zf.quot.Projections.html#SND"><span class="id" title="definition">SND</span></a></span></h2>
 
 </div>
 <div class="code">
@@ -371,7 +371,7 @@
 </div>
 
 <div class="doc">
-<a id="lab111"></a><h2 class="section"><span class="inlinecode"><a class="idref" href="zf.quot.Projections.html#FST"><span class="id" title="definition">FST</span></a></span> / <span class="inlinecode"><a class="idref" href="zf.quot.Projections.html#SND"><span class="id" title="definition">SND</span></a></span> of a functional graph</h2>
+<a id="lab109"></a><h2 class="section"><span class="inlinecode"><a class="idref" href="zf.quot.Projections.html#FST"><span class="id" title="definition">FST</span></a></span> / <span class="inlinecode"><a class="idref" href="zf.quot.Projections.html#SND"><span class="id" title="definition">SND</span></a></span> of a functional graph</h2>
 
 </div>
 
